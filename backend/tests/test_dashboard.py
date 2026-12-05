@@ -99,3 +99,22 @@ def test_other_users_do_not_leak_into_dashboard(client):
     data = client.get("/api/dashboard", headers=other).json()
     assert data["recent"] == []
     assert data["counts"]["all"] == 0
+
+
+def test_activite_par_periode(client):
+    headers = _signup(client)
+    _generate(client, headers, title="Alpha")
+    attendu = {"jour": 30, "mois": 12, "annee": 5}
+    for periode, nombre in attendu.items():
+        data = client.get(f"/api/dashboard/activite?periode={periode}", headers=headers).json()
+        assert data["periode"] == periode
+        assert len(data["points"]) == nombre
+        assert data["points"][-1]["presentations"] == 1  # la présentation vient d'être créée
+        assert data["total"]["presentations"] == 1
+        assert data["total"]["exports"] == 0
+
+
+def test_activite_refuse_periode_inconnue_et_anonyme(client):
+    headers = _signup(client)
+    assert client.get("/api/dashboard/activite?periode=semaine", headers=headers).status_code == 422
+    assert client.get("/api/dashboard/activite").status_code == 401

@@ -57,6 +57,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }
 
   const unread = notes.filter((n) => !n.read).length;
+  // Le tableau de bord n'affiche pas la barre latérale : le menu s'ouvre depuis l'en-tête.
+  const sansBarre = pathname === "/dashboard";
 
   const markAllRead = async () => {
     await api("/me/notifications/read-all", { method: "POST" }).catch(() => undefined);
@@ -76,17 +78,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      {menuOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <div className={cx("fixed inset-0 z-40 bg-black/30", !sansBarre && "lg:hidden")} onClick={() => setMenuOpen(false)} />}
 
       <aside
         className={cx(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface p-4 transition-transform duration-300 lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface p-4 transition-transform duration-300",
+          !sansBarre && "lg:translate-x-0",
           menuOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div className="flex items-center justify-between px-2 py-2">
           <Link href="/dashboard"><Logo /></Link>
-          <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="rounded-lg p-1.5 text-muted lg:hidden">
+          <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className={cx("rounded-lg p-1.5 text-muted", !sansBarre && "lg:hidden")}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -120,10 +123,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="lg:pl-64">
+      <div className={cx(!sansBarre && "lg:pl-64")}>
         <header className="sticky top-0 z-30 border-b border-border/70 bg-bg/80 backdrop-blur-md">
           <div className="flex h-16 items-center justify-between gap-3 px-4 md:px-8">
-            <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="rounded-xl p-2 text-muted hover:bg-surface-2 lg:hidden">
+            <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className={cx("rounded-xl p-2 text-muted hover:bg-surface-2", !sansBarre && "lg:hidden")}>
               <Menu className="h-5 w-5" />
             </button>
             <form onSubmit={submitSearch} role="search" className="hidden min-w-0 flex-1 md:block md:max-w-xl">

@@ -1,5 +1,7 @@
-"""Tableau de bord : indicateurs, tendances, présentations récentes et conseils."""
+"""Tableau de bord : indicateurs, tendances, présentations récentes, conseils et activité."""
 import json
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -10,6 +12,8 @@ from ..templates_data import TEMPLATES
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 DAY = 86400
+# Activité : nombre de points par période (jours, mois, années) et format de regroupement.
+ACTIVITE = {"jour": (30, "%Y-%m-%d"), "mois": (12, "%Y-%m"), "annee": (5, "%Y")}
 WEEK = 7 * DAY
 WINDOW = 30 * DAY          # période de comparaison des tendances
 SPARK_WEEKS = 12           # points des mini-graphiques
@@ -133,4 +137,49 @@ def dashboard(filter: str = "all", q: str = "", user=Depends(current_user), db=D
         "recent": recent,
         "counts": counts,
         "insights": _insights(parsed, exports_total),
+    }
+
+
+def _cles(at: int, periode: str) -> list[str]:
+    """Clés des périodes à afficher, de la plus ancienne à la plus récente (UTC)."""
+    nombre, fmt = ACTIVITE[periode]
+    d = datetime.fromtimestamp(at, tz=timezone.utc)
+    if periode == "jour":
+        return [(d - timedelta(days=i)).strftime(fmt) for i in range(nombre - 1, -1, -1)]
+    if periode == "mois":
+        annee, mois, cles = d.year, d.month, []
+        for _ in range(nombre):
+            cles.append(datetime(annee, mois, 1).strftime(fmt))
+            mois -= 1
+            if mois == 0:
+                mois, annee = 12, annee - 1
+        return cles[::-1]
+    return [str(d.year - i) for i in range(nombre - 1, -1, -1)]
+
+
+def _cle(ts: int, periode: str) -> str:
+    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime(ACTIVITE[periode][1])
+
+
+@router.get("/activite")
+def activite(periode: str = "jour", user=Depends(current_user), db=Depends(get_db)):
+    """Présentations créées et exports par jour, par mois ou par année."""
+    if periode not in ACTIVITE:
+        raise HTTPException(422, "Unknown period")
+    at = now()
+    decks = db.execute("SELECT created_at FROM decks WHERE user_id = ?", (user["id"],)).fetchall()
+    exports = db.execute("SELECT created_at FROM export_events WHERE user_id = ?", (user["id"],)).fetchall()
+    crees = Counter(_cle(r["created_at"], periode) for r in decks)
+    exportes = Counter(_cle(r["created_at"], periode) for r in exports)
+    points = [
+        {"periode": cle, "presentations": crees.get(cle, 0), "exports": exportes.get(cle, 0)}
+        for cle in _cles(at, periode)
+    ]
+    return {
+        "periode": periode,
+        "points": points,
+        "total": {
+            "presentations": sum(p["presentations"] for p in points),
+            "exports": sum(p["exports"] for p in points),
+        },
     }

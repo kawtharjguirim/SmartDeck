@@ -123,3 +123,17 @@ export interface GenerateConfig {
   files: string[];
   text: string;
 }
+
+export type ActivitePeriode = "jour" | "mois" | "annee";
+
+export interface ActivitePoint {
+  periode: string;
+  presentations: number;
+  exports: number;
+}
+
+export interface Activite {
+  periode: ActivitePeriode;
+  points: ActivitePoint[];
+  total: { presentations: number; exports: number };
+}
