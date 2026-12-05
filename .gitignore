@@ -1,16 +1,9 @@
-.venv/
-.cache/
-output/
+node_modules/
+.next/
 __pycache__/
-*.pyc
-tools/graphviz/
-tools/libreoffice/
-output/*.work.json
-.venv-ft/
-finetune/models/
-finetune/out/
-finetune/data/raw/
-.claude/ 
-
-# Comptes et projets locaux (interface)
-data/
+.pytest_cache/
+.venv/
+backend/data/*.db
+frontend/next-env.d.ts
+*.tsbuildinfo
+.env.local

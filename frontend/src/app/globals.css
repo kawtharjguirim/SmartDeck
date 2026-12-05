@@ -1,0 +1,244 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * SYSTÈME DE DESIGN : tokens (voir DESIGN.md).
+ * Les couleurs sont des triplets RGB pour permettre l'opacité (bg-primary/20).
+ * Règle de contraste : texte sur fond clair ≥ 4,5:1 ; texte sur dégradé = encre (#28232D).
+ */
+:root {
+  /* Neutres */
+  --bg: 250 248 246;          /* #FAF8F6 */
+  --surface: 255 255 255;     /* #FFFFFF */
+  --surface-2: 243 238 236;   /* #F3EEEC */
+  --text: 40 35 45;           /* #28232D (encre) */
+  --muted: 108 102 96;        /* #6C6660 */
+  --border: 234 223 216;      /* #EADFD8 */
+
+  /* Marque */
+  --primary: 229 138 82;      /* #E58A52 : remplissages, anneaux de focus */
+  --accent: 162 77 37;        /* #A24D25 : texte et liens sur fond clair */
+  --peach: 242 163 107;       /* #F2A36B */
+  --rose: 233 165 165;        /* #E9A5A5 */
+  --mauve: 183 138 174;       /* #B78AAE */
+  --ink: 40 35 45;            /* #28232D : texte sur dégradé */
+
+  /* Accents des modèles et états */
+  --blue: 123 189 233;        /* Sky */
+  --cyan: 220 232 98;         /* Lime */
+  --success: 58 158 106;      /* #3A9E6A */
+  --danger: 194 59 53;        /* #C23B35 */
+  --warn: 242 163 107;
+
+  /* Dégradés */
+  --grad: linear-gradient(120deg, #E58A52 0%, #E9A5A5 55%, #B78AAE 100%);
+  --grad-btn: linear-gradient(120deg, #F2A36B 0%, #E9A5A5 100%);
+  /* Texte en dégradé : plus foncé sur fond clair (≥ 3:1 pour le grand texte) */
+  --grad-text: linear-gradient(120deg, #C0622E 0%, #B9516F 55%, #8A5A9A 100%);
+
+  /* Typographie */
+  --display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --serif: "Fraunces", Georgia, serif;
+  --font: "Inter", system-ui, sans-serif;
+
+  /* Forme, ombres, mouvement */
+  --radius: 16px;
+  --radius-lg: 24px;
+  --shadow: 0 1px 2px rgba(40, 35, 45, 0.04), 0 8px 24px rgba(40, 35, 45, 0.06);
+  --shadow-lg: 0 24px 60px rgba(90, 46, 63, 0.18);
+  --shadow-glow: 0 10px 30px rgba(229, 138, 82, 0.35);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 200ms;
+  --dur-base: 420ms;
+}
+
+.dark {
+  --bg: 21 18 28;             /* #15121C */
+  --surface: 30 26 39;        /* #1E1A27 */
+  --surface-2: 42 36 51;      /* #2A2433 */
+  --text: 250 248 246;        /* #FAF8F6 */
+  --muted: 181 173 166;       /* #B5ADA6 */
+  --border: 58 51 69;         /* #3A3345 */
+  --accent: 242 163 107;      /* #F2A36B : plus clair sur fond sombre */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 10px 30px rgba(229, 138, 82, 0.25);
+  --grad-text: var(--grad);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-bg text-text font-body antialiased; }
+  html[lang="ar"] body { font-family: "Noto Sans Arabic", var(--font); }
+  h1, h2, h3, h4 { @apply font-display font-bold tracking-tight; }
+  :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; border-radius: 8px; }
+}
+
+/* Composants de typographie et de mise en page */
+@layer components {
+  .eyebrow { @apply text-sm font-bold uppercase tracking-widest text-accent; }
+  .display-xl { font-size: clamp(2.75rem, 6vw, 4.5rem); line-height: 1.04; letter-spacing: -0.02em; }
+  .display-lg { font-size: clamp(2.25rem, 4.5vw, 3.5rem); line-height: 1.08; letter-spacing: -0.02em; }
+  .section-title { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.12; letter-spacing: -0.015em; }
+  .container-app { @apply mx-auto w-full max-w-6xl px-5; }
+  /* Verre dépoli : barres collantes, cartes flottantes */
+  .glass {
+    background: rgb(var(--surface) / 0.7);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgb(var(--border) / 0.7);
+  }
+}
+
+/* ---------- Effets visuels ---------- */
+.grad-text {
+  background: var(--grad-text);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradShift 6s ease infinite;
+}
+@keyframes gradShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: floaty 12s ease-in-out infinite;
+}
+@keyframes floaty { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(20px, -30px); } }
+
+.tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt:hover { box-shadow: var(--shadow-lg); }
+
+.magnetic { transition: translate 0.35s var(--ease); }
+
+.lift { transition: translate var(--dur-fast) ease, box-shadow var(--dur-fast) ease; }
+.lift:hover { translate: 0 -3px; }
+
+.rv {
+  opacity: 0;
+  translate: 0 24px;
+  transition: opacity 0.7s ease, translate 0.7s var(--ease);
+  transition-delay: var(--d, 0ms);
+}
+.rv.in { opacity: 1; translate: 0 0; }
+
+.ripple-host { position: relative; overflow: hidden; }
+.ripple {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  transform: scale(0);
+  animation: ripple 0.6s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ripple { to { transform: scale(18); opacity: 0; } }
+
+/* backwards : aucune transform persistante après l'animation (sinon les éléments fixed sont mal positionnés) */
+.bar-grow { transform-origin: bottom; animation: barGrow 0.9s var(--ease) both; }
+@keyframes barGrow { from { transform: scaleY(0); } }
+
+.fade-up { animation: fadeUp 0.5s ease backwards; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } }
+
+.spin-slow { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.slide-in { animation: slideIn 0.35s ease backwards; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .rv { opacity: 1; translate: 0 0; }
+}
+
+/* Flottement doux des éléments de la composition d'accueil */
+.float { animation: bob 6s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+/* ---------- Fonctionnalités : halo, reflet, bordure animée ---------- */
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.feat { position: relative; isolation: isolate; overflow: hidden; }
+.feat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--primary) / 0.28), transparent 70%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.feat:hover::before { opacity: 1; }
+.feat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(from var(--ang), #E58A52, #E9A5A5, #B78AAE, #E58A52);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.feat:hover::after { opacity: 1; animation: ringSpin 2.8s linear infinite; }
+@keyframes ringSpin { to { --ang: 360deg; } }
+.sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%);
+  transform: translateX(-100%);
+}
+.feat:hover .sheen { animation: sheen 900ms var(--ease); }
+@keyframes sheen { to { transform: translateX(100%); } }
+.feat:hover .feat-icon { animation: wiggle 700ms var(--ease); }
+@keyframes wiggle {
+  0% { transform: rotate(0) scale(1); }
+  30% { transform: rotate(-12deg) scale(1.08); }
+  60% { transform: rotate(8deg) scale(1.05); }
+  100% { transform: rotate(0) scale(1); }
+}
+
+/* ---------- Tableau de bord ---------- */
+/* Tracé des mini-graphiques : la ligne se dessine à l'arrivée */
+.spark-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sparkDraw 1.4s var(--ease) 0.2s forwards; }
+@keyframes sparkDraw { to { stroke-dashoffset: 0; } }
+
+/* Pastille de favori : petit rebond au clic */
+.pop { animation: pop 380ms var(--ease); }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* Halo décoratif derrière la composition d'accueil */
+.halo { position: absolute; border-radius: 9999px; filter: blur(70px); pointer-events: none; }
+
+/* Connexion : secousse du message d'erreur (désactivée par la préférence « réduire les mouvements ») */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+.shake { animation: shake 0.45s var(--ease); }
