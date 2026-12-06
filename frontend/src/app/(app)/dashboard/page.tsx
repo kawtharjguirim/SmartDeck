@@ -12,6 +12,7 @@ import { cx, EmptyState, Modal, Button } from "@/components/ui";
 import StatCard from "@/components/dashboard/StatCard";
 import RecentDeckTile from "@/components/dashboard/RecentDeckTile";
 import InsightsPanel from "@/components/dashboard/InsightsPanel";
+import ActivityChart from "@/components/dashboard/ActivityChart";
 
 const FILTERS: { key: DashboardFilter; label: string }[] = [
   { key: "all", label: "All" },
@@ -114,15 +115,15 @@ function DashboardView() {
   const noDecks = data !== null && data.counts.all === 0 && q === "" && filter === "all";
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-7">
       {/* Accueil */}
-      <section className="relative grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
+      <section className="relative grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
         <div className="relative z-10">
           <span className="fade-up inline-flex items-center gap-2 rounded-full bg-primary/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-accent">
             <Sparkles className="h-3.5 w-3.5" /> Your creative workspace
           </span>
           <h1 className="fade-up mt-5 font-serif text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl" style={{ animationDelay: "80ms" }}>
-            Turn ideas into <span className="text-primary">beautiful</span> presentations.
+            Turn ideas into <span className="grad-text">beautiful</span> presentations.
           </h1>
           <p className="fade-up mt-5 max-w-md text-lg text-muted" style={{ animationDelay: "160ms" }}>
             Let SmartDeck AI transform your concepts into professional and stunning slides.
@@ -162,39 +163,40 @@ function DashboardView() {
       <section id="analytics" className="grid scroll-mt-24 grid-cols-2 gap-4 lg:grid-cols-4">
         {data
           ? data.stats.map((stat, i) => <StatCard key={stat.key} stat={stat} delay={i * 80} />)
-          : [0, 1, 2, 3].map((i) => <div key={i} className="h-[120px] animate-pulse rounded-2xl bg-surface-2" />)}
+          : [0, 1, 2, 3].map((i) => <div key={i} className="h-[104px] animate-pulse rounded-2xl bg-surface-2" />)}
       </section>
+
+      {/* Activité par jour, mois ou année */}
+      <ActivityChart />
 
       {/* Accès rapide */}
       <section>
-        <div className="mb-4 flex items-end justify-between gap-4">
+        <div className="mb-3 flex items-end justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2 text-xl font-bold">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
               <Zap className="h-5 w-5 text-primary" /> Quick start
             </h2>
             <p className="mt-0.5 text-sm text-muted">Choose how you want to begin</p>
           </div>
           <Link href="/templates" className="text-sm font-semibold text-accent hover:underline">View all →</Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {QUICK_START.map((item, i) => (
             <Link
               key={item.title}
               href={item.href}
-              className="lift fade-up group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-soft"
+              className="lift fade-up group flex items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-soft"
               style={{ animationDelay: `${i * 70}ms` }}
             >
-              <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-accent">
-                  <item.icon className="h-5 w-5" />
-                </span>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 transition group-hover:bg-brand group-hover:text-ink">
-                  <ChevronRight className="h-4 w-4" />
-                </span>
-              </div>
-              <span className="min-w-0">
-                <span className="block font-semibold">{item.title}</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-accent">
+                <item.icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{item.title}</span>
                 <span className="mt-0.5 block text-xs text-muted">{item.text}</span>
+              </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-accent transition group-hover:bg-brand group-hover:text-ink">
+                <ChevronRight className="h-4 w-4" />
               </span>
             </Link>
           ))}
@@ -205,11 +207,11 @@ function DashboardView() {
       <section id="recent" className="grid scroll-mt-24 gap-6 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-xl font-bold">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
               <Clock className="h-5 w-5 text-primary" /> Recent presentations
             </h2>
             <div className="flex items-center gap-2">
-              <div role="tablist" aria-label="Filter presentations" className="flex rounded-full border border-border bg-surface p-1 shadow-soft">
+              <div role="tablist" aria-label="Filter presentations" className="flex gap-2">
                 {FILTERS.map((f) => {
                   const active = filter === f.key;
                   return (
@@ -220,8 +222,8 @@ function DashboardView() {
                       type="button"
                       onClick={() => go({ filter: f.key })}
                       className={cx(
-                        "rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
-                        active ? "bg-primary/15 text-accent" : "text-muted hover:text-text",
+                        "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition",
+                        active ? "border-transparent bg-brand text-ink shadow-soft" : "border-border bg-surface text-muted hover:text-text",
                       )}
                     >
                       {f.label}
