@@ -297,3 +297,59 @@ def generate_slides(cfg: dict, source_text: str = "") -> list[dict]:
     except (TypeError, ValueError) as exc:
         raise LLMError("The model did not return valid JSON") from exc
     return normalize_deck(payload, cfg)
+
+
+ASSIST_PROMPT = (
+    "You are a friendly presentation coach helping the author prepare a presentation. "
+    "Ask one focused question at a time about the audience, objective, timing, key data, examples or weak points. "
+    "Once you have enough context, give short, concrete suggestions. Keep replies under 120 words. "
+    "Reply in the language the author writes in, and never output JSON or code."
+)
+
+REWRITE_PROMPT = (
+    "You rewrite one slide of a presentation following the author's instruction. "
+    "Reply with one JSON object describing the slide with the same \"type\" as the original slide, "
+    "using the same fields (title, bullets, subtitle, notes, chart, left, right, steps, stats, quote, author) "
+    "as needed for that type. Keep bullets short (at most 15 words each). No markdown."
+)
+
+
+def assist_reply(title: str, lang: str, outline: str, messages: list[dict]) -> str:
+    """Réponse du coach de présentation. Lève LLMError si Ollama est indisponible."""
+    if not config.LLM_ENABLED:
+        raise LLMError("Local model disabled")
+    context = (
+        f"{ASSIST_PROMPT}\nPresentation title: {title or 'untitled'}. "
+        f"The slides are written in {LANG_NAMES.get(lang, 'English')}, but answer in the language of the author's last message.\n"
+        f"Current outline:\n{outline or '(empty)'}"
+    )
+    chat = [{"role": "system", "content": context}] + [{"role": m["role"], "content": m["content"]} for m in messages]
+    return _chat(chat, json_mode=False, options={"temperature": 0.5, "num_ctx": 8192}).strip()[:2000]
+
+
+def rewrite_slide(slide: dict, instruction: str, lang: str) -> dict:
+    """Réécrit une slide selon la consigne. Renvoie une slide normalisée du même type (id non garanti)."""
+    if not config.LLM_ENABLED:
+        raise LLMError("Local model disabled")
+    kind = slide.get("type") if slide.get("type") in SLIDE_TYPES else "bullets"
+    original = json.dumps({k: v for k, v in slide.items() if k not in ("id",)}, ensure_ascii=False)[:4000]
+    messages = [
+        {"role": "system", "content": REWRITE_PROMPT},
+        {"role": "user", "content": (
+            f"Language of every text field: {LANG_NAMES.get(lang, 'English')}.\n"
+            f"Slide type: {kind}.\nOriginal slide: {original}\nInstruction: {instruction}"
+        )},
+    ]
+    content = _chat(messages)
+    try:
+        payload = json.loads(content)
+    except (TypeError, ValueError) as exc:
+        raise LLMError("The model did not return valid JSON") from exc
+    if not isinstance(payload, dict):
+        raise LLMError("The model did not return a slide")
+    payload["type"] = kind
+    cfg = {"lang": lang, "charts": True, "notes": True}
+    result = normalize_slide(payload, cfg, 0)
+    if result is None:
+        raise LLMError("The rewritten slide is empty")
+    return result

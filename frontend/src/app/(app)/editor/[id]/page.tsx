@@ -8,6 +8,7 @@ import { api, downloadExport } from "@/lib/api";
 import { SAMPLE_TEMPLATE } from "@/lib/samples";
 import { useToast } from "@/lib/toast";
 import type { Deck, Slide, Template } from "@/lib/types";
+import AssistantPanel from "@/components/assistant/AssistantPanel";
 import PresentMode from "@/components/PresentMode";
 import SlideView from "@/components/SlideView";
 import { Button, Field, Input, Select, Textarea, cx } from "@/components/ui";
@@ -246,6 +247,14 @@ export default function EditorPage() {
           )}
         </aside>
       </div>
+
+      <AssistantPanel
+        deck={draft}
+        slide={slide}
+        onApply={(next) =>
+          setDraft((d) => (d ? { ...d, slides: d.slides.map((s, i) => (i === current ? { ...next, id: s.id } : s)) } : d))
+        }
+      />
 
       {presenting && (
         <PresentMode
