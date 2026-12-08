@@ -242,3 +242,16 @@
   80% { transform: translateX(3px); }
 }
 .shake { animation: shake 0.45s var(--ease); }
+
+/* Assistant de préparation : clignement des yeux et points de réflexion */
+.assistant-avatar .av-eyes { transform-origin: center; animation: av-blink 4.5s infinite; }
+.assistant-avatar.is-thinking .av-eyes { animation: none; }
+.assistant-avatar .av-dots circle { animation: av-dot 1.2s infinite ease-in-out; opacity: 0; }
+.assistant-avatar .av-dots circle:nth-child(2) { animation-delay: 0.2s; }
+.assistant-avatar .av-dots circle:nth-child(3) { animation-delay: 0.4s; }
+.assistant-avatar.is-thinking .av-dots circle { opacity: 1; }
+@keyframes av-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes av-dot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .assistant-avatar .av-eyes, .assistant-avatar .av-dots circle { animation: none; }
+}
