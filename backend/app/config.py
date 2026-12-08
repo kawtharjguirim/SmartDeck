@@ -33,3 +33,13 @@ GOOGLE_ENABLED = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
 FRONTEND_URL = os.environ.get("SMARTDECK_FRONTEND_URL", "http://localhost:3000").rstrip("/")
 OAUTH_STATE_TTL_SECONDS = 600     # délai entre le clic et le retour de Google
 OAUTH_TICKET_TTL_SECONDS = 120    # délai entre le retour de Google et l'échange du ticket
+
+# Génération par modèle local (Ollama). Si Ollama ne répond pas, le générateur déterministe prend le relais.
+LLM_ENABLED = os.environ.get("SMARTDECK_LLM", "1") == "1"
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")                 # rédaction des slides
+OLLAMA_VISION_MODEL = os.environ.get("OLLAMA_VISION_MODEL", "qwen3-vl:8b")  # analyse des images et graphiques
+OLLAMA_EMBED_MODEL = os.environ.get("OLLAMA_EMBED_MODEL", "bge-m3")        # recherche sémantique (RAG)
+OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "600"))  # le premier chargement d'un modèle 8B peut dépasser 4 min sur CPU
+OCR_LANG = os.environ.get("SMARTDECK_OCR_LANG", "fr")  # langue PaddleOCR (en, fr, ar…)
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024

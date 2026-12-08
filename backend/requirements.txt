@@ -3,4 +3,10 @@ uvicorn[standard]>=0.32
 pydantic>=2
 python-pptx>=1.0
 httpx>=0.27
+python-multipart>=0.0.9
+pypdf>=5
+# Extraction des documents : Docling (PDF) et PaddleOCR (images). Installation lourde, voir README.
+docling>=2
+paddlepaddle>=3.0
+paddleocr>=3.0
 pytest>=8

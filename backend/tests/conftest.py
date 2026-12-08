@@ -7,6 +7,7 @@ from pathlib import Path
 _tmp = tempfile.mkdtemp(prefix="smartdeck-test-")
 os.environ["SMARTDECK_DB"] = str(Path(_tmp) / "test.db")
 os.environ["SMARTDECK_SEED_DEMO"] = "0"
+os.environ["SMARTDECK_LLM"] = "0"  # pas d'appel à Ollama pendant les tests ; les tests LLM simulent la réponse
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest  # noqa: E402

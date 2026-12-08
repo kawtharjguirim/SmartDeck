@@ -72,7 +72,7 @@ export default function StatCard({ stat, delay = 0 }: { stat: DashboardStat; del
   const meta = META[stat.key];
   const count = useCountUp(stat.value);
   return (
-    <div className="lift fade-up rounded-2xl border border-border bg-surface p-4 shadow-soft" style={{ animationDelay: `${delay}ms` }}>
+    <div className="lift fade-up rounded-2xl border border-border bg-surface p-5 shadow-soft" style={{ animationDelay: `${delay}ms` }}>
       <div className="flex items-center justify-between gap-2">
         <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", meta.tile)}>
           <meta.icon className="h-5 w-5" />
