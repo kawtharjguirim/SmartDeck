@@ -1,6 +1,5 @@
-"""Tableau de bord : indicateurs, tendances, présentations récentes, conseils et activité."""
+"""Tableau de bord : indicateurs, tendances, présentations récentes et conseils."""
 import json
-from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,8 +11,6 @@ from ..templates_data import TEMPLATES
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 DAY = 86400
-# Activité : nombre de points par période (jours, mois, années) et format de regroupement.
-ACTIVITE = {"jour": (30, "%Y-%m-%d"), "mois": (12, "%Y-%m"), "annee": (5, "%Y")}
 WEEK = 7 * DAY
 WINDOW = 30 * DAY          # période de comparaison des tendances
 SPARK_WEEKS = 12           # points des mini-graphiques
@@ -140,46 +137,69 @@ def dashboard(filter: str = "all", q: str = "", user=Depends(current_user), db=D
     }
 
 
-def _cles(at: int, periode: str) -> list[str]:
-    """Clés des périodes à afficher, de la plus ancienne à la plus récente (UTC)."""
-    nombre, fmt = ACTIVITE[periode]
-    d = datetime.fromtimestamp(at, tz=timezone.utc)
-    if periode == "jour":
-        return [(d - timedelta(days=i)).strftime(fmt) for i in range(nombre - 1, -1, -1)]
-    if periode == "mois":
-        annee, mois, cles = d.year, d.month, []
-        for _ in range(nombre):
-            cles.append(datetime(annee, mois, 1).strftime(fmt))
-            mois -= 1
-            if mois == 0:
-                mois, annee = 12, annee - 1
-        return cles[::-1]
-    return [str(d.year - i) for i in range(nombre - 1, -1, -1)]
+ACTIVITY_PERIODS = ("day", "month", "year")
 
 
-def _cle(ts: int, periode: str) -> str:
-    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime(ACTIVITE[periode][1])
+def _utc_date(ts: int):
+    return datetime.fromtimestamp(ts, timezone.utc).date()
 
 
-@router.get("/activite")
-def activite(periode: str = "jour", user=Depends(current_user), db=Depends(get_db)):
-    """Présentations créées et exports par jour, par mois ou par année."""
-    if periode not in ACTIVITE:
+def _period_key(ts: int, period: str) -> str:
+    d = _utc_date(ts)
+    if period == "day":
+        return d.isoformat()
+    if period == "month":
+        return f"{d.year}-{d.month:02d}"
+    return str(d.year)
+
+
+def _period_buckets(period: str, today, first_year: int) -> list[tuple[str, str]]:
+    """Clés et libellés des périodes affichées, de la plus ancienne à la plus récente."""
+    if period == "day":  # 30 derniers jours
+        days = [today - timedelta(days=i) for i in range(29, -1, -1)]
+        return [(d.isoformat(), f"{d.day:02d}/{d.month:02d}") for d in days]
+    if period == "month":  # 12 derniers mois
+        months, year, month = [], today.year, today.month
+        for _ in range(12):
+            months.append((year, month))
+            month -= 1
+            if month == 0:
+                month, year = 12, year - 1
+        return [(f"{y}-{m:02d}", datetime(y, m, 1).strftime("%b")) for y, m in reversed(months)]
+    start = min(first_year, today.year - 4)  # au moins 5 ans, depuis la première activité
+    return [(str(y), str(y)) for y in range(start, today.year + 1)]
+
+
+@router.get("/activity")
+def activity(period: str = "day", user=Depends(current_user), db=Depends(get_db)):
+    """Présentations créées et exports, par jour, par mois ou par année."""
+    if period not in ACTIVITY_PERIODS:
         raise HTTPException(422, "Unknown period")
-    at = now()
-    decks = db.execute("SELECT created_at FROM decks WHERE user_id = ?", (user["id"],)).fetchall()
-    exports = db.execute("SELECT created_at FROM export_events WHERE user_id = ?", (user["id"],)).fetchall()
-    crees = Counter(_cle(r["created_at"], periode) for r in decks)
-    exportes = Counter(_cle(r["created_at"], periode) for r in exports)
-    points = [
-        {"periode": cle, "presentations": crees.get(cle, 0), "exports": exportes.get(cle, 0)}
-        for cle in _cles(at, periode)
-    ]
+    created = [r["created_at"] for r in db.execute(
+        "SELECT created_at FROM decks WHERE user_id = ?", (user["id"],))]
+    exported = [r["created_at"] for r in db.execute(
+        "SELECT created_at FROM export_events WHERE user_id = ?", (user["id"],))]
+    today = _utc_date(now())
+    first_year = min((_utc_date(ts).year for ts in created + exported), default=today.year)
+    keys = _period_buckets(period, today, first_year)
+    index = {key: i for i, (key, _) in enumerate(keys)}
+
+    made = [0] * len(keys)
+    sent = [0] * len(keys)
+    for ts in created:
+        i = index.get(_period_key(ts, period))
+        if i is not None:
+            made[i] += 1
+    for ts in exported:
+        i = index.get(_period_key(ts, period))
+        if i is not None:
+            sent[i] += 1
+
     return {
-        "periode": periode,
-        "points": points,
-        "total": {
-            "presentations": sum(p["presentations"] for p in points),
-            "exports": sum(p["exports"] for p in points),
-        },
+        "period": period,
+        "buckets": [
+            {"key": key, "label": label, "created": made[i], "exported": sent[i]}
+            for i, (key, label) in enumerate(keys)
+        ],
+        "totals": {"created": sum(made), "exported": sum(sent)},
     }

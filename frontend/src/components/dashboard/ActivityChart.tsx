@@ -3,124 +3,124 @@
 import { Activity } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { Activite, ActivitePeriode } from "@/lib/types";
+import type { ActivityData, ActivityPeriod } from "@/lib/types";
 import { cx } from "@/components/ui";
 
-const PERIODES: { key: ActivitePeriode; label: string; caption: string }[] = [
-  { key: "jour", label: "Day", caption: "last 30 days" },
-  { key: "mois", label: "Month", caption: "last 12 months" },
-  { key: "annee", label: "Year", caption: "last 5 years" },
+const PERIODS: { key: ActivityPeriod; label: string; hint: string }[] = [
+  { key: "day", label: "Day", hint: "Last 30 days" },
+  { key: "month", label: "Month", hint: "Last 12 months" },
+  { key: "year", label: "Year", hint: "All years" },
 ];
 
-/** Libellé court d'une clé de période : 2026-12-05 → 5 Dec, 2026-12 → Dec 26, 2026 → 2026. */
-function libelle(cle: string, periode: ActivitePeriode): string {
-  if (periode === "annee") return cle;
-  if (periode === "mois") {
-    const [annee, mois] = cle.split("-").map(Number);
-    return new Date(Date.UTC(annee, mois - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
-  }
-  const [annee, mois, jour] = cle.split("-").map(Number);
-  return new Date(Date.UTC(annee, mois - 1, jour)).toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" });
+interface Props {
+  /** Changer cette valeur recharge les données (après création, export ou suppression). */
+  version: number;
 }
 
-export default function ActivityChart() {
-  const [periode, setPeriode] = useState<ActivitePeriode>("jour");
-  const [data, setData] = useState<Activite | null>(null);
-  const [erreur, setErreur] = useState(false);
+export default function ActivityChart({ version }: Props) {
+  const [period, setPeriod] = useState<ActivityPeriod>("day");
+  const [data, setData] = useState<ActivityData | null>(null);
 
   useEffect(() => {
-    let actif = true;
-    setErreur(false);
-    api<Activite>(`/dashboard/activite?periode=${periode}`)
-      .then((d) => actif && setData(d))
-      .catch(() => actif && setErreur(true));
+    let active = true;
+    api<ActivityData>(`/dashboard/activity?period=${period}`)
+      .then((d) => {
+        if (active) setData(d);
+      })
+      .catch(() => undefined);
     return () => {
-      actif = false;
+      active = false;
     };
-  }, [periode]);
+  }, [period, version]);
 
-  const points = data?.points ?? [];
-  const max = Math.max(1, ...points.map((p) => p.presentations + p.exports));
-  const vide = data !== null && data.total.presentations + data.total.exports === 0;
-  // Étiquettes espacées pour rester lisibles.
-  const pas = periode === "jour" ? 5 : 1;
-  const caption = PERIODES.find((p) => p.key === periode)?.caption ?? "";
+  const buckets = data?.buckets ?? [];
+  const max = Math.max(1, ...buckets.map((b) => b.created + b.exported));
+  const labelEvery = period === "day" ? 5 : 1;
+  const hint = PERIODS.find((p) => p.key === period)?.hint;
+  const empty = data !== null && data.totals.created + data.totals.exported === 0;
 
   return (
-    <section id="activity" aria-labelledby="activity-title" className="fade-up scroll-mt-24 rounded-2xl border border-border bg-surface p-4 shadow-soft">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section id="activity" aria-labelledby="activity-title" className="scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-soft">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="activity-title" className="flex items-center gap-2 text-base font-bold">
-            <Activity className="h-4 w-4 text-primary" /> Activity
+          <h2 id="activity-title" className="flex items-center gap-2 text-xl font-bold">
+            <Activity className="h-5 w-5 text-primary" /> Activity
           </h2>
-          <p className="mt-0.5 text-xs text-muted">
-            {data ? `${data.total.presentations} presentations · ${data.total.exports} exports, ${caption}` : "Loading…"}
+          <p className="mt-1 text-sm text-muted">
+            {data
+              ? `${data.totals.created} created · ${data.totals.exported} exported · ${hint}`
+              : "Loading…"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div role="tablist" aria-label="Activity period" className="flex gap-1.5">
-            {PERIODES.map((p) => {
-              const actif = periode === p.key;
-              return (
-                <button
-                  key={p.key}
-                  role="tab"
-                  aria-selected={actif}
-                  type="button"
-                  onClick={() => setPeriode(p.key)}
-                  className={cx(
-                    "rounded-full border px-3 py-1 text-xs font-semibold transition",
-                    actif ? "border-transparent bg-brand text-ink" : "border-border bg-surface text-muted hover:text-text",
-                  )}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
+        <div role="tablist" aria-label="Activity period" className="flex rounded-full border border-border bg-bg p-1">
+          {PERIODS.map((p) => {
+            const active = period === p.key;
+            return (
+              <button
+                key={p.key}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setPeriod(p.key)}
+                className={cx(
+                  "rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
+                  active ? "bg-brand text-ink shadow-soft" : "text-muted hover:text-text",
+                )}
+              >
+                {p.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-4 text-xs text-muted">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary" /> Presentations</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-mauve" /> Exports</span>
-      </div>
-
-      <div className="relative mt-3">
-        {erreur && <p className="py-10 text-center text-sm text-muted">Activity could not be loaded.</p>}
-        {!erreur && data === null && <div className="h-36 animate-pulse rounded-xl bg-surface-2" />}
-        {data !== null && (
-          <>
-            <div className="flex h-36 items-end gap-[3px] border-b border-border pb-px" role="img" aria-label={`Activity ${caption}`}>
-              {points.map((p) => {
-                const total = p.presentations + p.exports;
-                const hauteur = (total / max) * 100;
+      <div className="mt-6">
+        {data === null ? (
+          <div className="h-48 animate-pulse rounded-xl bg-surface-2" />
+        ) : (
+          <div key={period} className="relative">
+            <div className="flex h-48 items-end gap-1 sm:gap-1.5">
+              {buckets.map((b) => {
+                const total = b.created + b.exported;
+                const heightPct = (total / max) * 100;
                 return (
-                  <div
-                    key={p.periode}
-                    className="group flex h-full min-w-0 flex-1 flex-col justify-end"
-                    title={`${libelle(p.periode, periode)} : ${p.presentations} presentation(s), ${p.exports} export(s)`}
-                  >
+                  <div key={b.key} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
+                    <span className="pointer-events-none absolute -top-9 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-text px-2 py-1 text-[11px] font-semibold text-bg shadow-soft group-hover:block">
+                      {b.label}: {b.created} created · {b.exported} exported
+                    </span>
                     {total > 0 && (
-                      <div className="flex w-full flex-col-reverse overflow-hidden rounded-t-md transition group-hover:opacity-80" style={{ height: `${hauteur}%` }}>
-                        <span className="w-full bg-primary" style={{ flexGrow: p.presentations }} />
-                        <span className="w-full bg-mauve" style={{ flexGrow: p.exports }} />
+                      <div
+                        className="bar-grow flex w-full flex-col overflow-hidden rounded-t-md"
+                        style={{ height: `${Math.max(heightPct, 4)}%` }}
+                      >
+                        <div style={{ height: `${(b.exported / total) * 100}%` }} className="w-full bg-sky" />
+                        <div className="w-full flex-1 bg-primary transition group-hover:brightness-110" />
                       </div>
                     )}
+                    {total === 0 && <div className="h-px w-full bg-border" />}
                   </div>
                 );
               })}
             </div>
-            <div className="mt-1.5 flex gap-[3px] text-[10px] text-muted">
-              {points.map((p, i) => (
-                <span key={p.periode} className="min-w-0 flex-1 truncate text-center">
-                  {i % pas === pas - 1 || i === points.length - 1 ? libelle(p.periode, periode) : ""}
+            <div className="mt-2 flex gap-1 sm:gap-1.5">
+              {buckets.map((b, i) => (
+                <span key={b.key} className="min-w-0 flex-1 whitespace-nowrap text-center text-[11px] text-muted">
+                  {i % labelEvery === 0 || i === buckets.length - 1 ? b.label : ""}
                 </span>
               ))}
             </div>
-            {vide && <p className="mt-2 text-center text-xs text-muted">No activity in this period yet.</p>}
-          </>
+          </div>
         )}
+        {empty && <p className="mt-4 text-center text-sm text-muted">No activity in this period yet.</p>}
+      </div>
+
+      <div className="mt-4 flex items-center gap-4 text-xs text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-primary" /> Created
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-sky" /> Exported
+        </span>
       </div>
     </section>
   );

@@ -2,6 +2,7 @@
 import json
 import uuid
 
+from . import config, llm
 from .deps import now
 from .content import generate_deck, LANGS
 
@@ -57,3 +58,14 @@ def create_deck_row(db, user_id: str, cfg: dict, slides: list, *, status="Comple
 
 def generate_for(cfg: dict) -> list:
     return generate_deck(cfg)
+
+
+def generate_with_engine(cfg: dict) -> tuple[list, str]:
+    """Génère avec le modèle local si disponible, sinon avec le générateur déterministe.
+
+    Renvoie les slides et le moteur utilisé (« ollama:<modèle> » ou « template »).
+    """
+    try:
+        return llm.generate_slides(cfg, cfg.get("text") or ""), f"ollama:{config.OLLAMA_MODEL}"
+    except llm.LLMError:
+        return generate_deck(cfg), "template"

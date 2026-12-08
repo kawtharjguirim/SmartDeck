@@ -8,11 +8,11 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from ..content import regenerate_slide
+from ..content import LANGS, regenerate_slide, uid
 from ..deps import current_user, get_db, now
 from ..exporter import ExportError, build_pdf, build_pptx
 from ..schemas import DeckUpdate, GenerateConfig
-from ..services import add_notification, create_deck_row, deck_out, generate_for
+from ..services import add_notification, create_deck_row, deck_out, generate_with_engine
 from ..templates_data import TEMPLATES
 
 router = APIRouter(prefix="/decks", tags=["decks"])
@@ -51,10 +51,29 @@ def list_decks(q: str = "", status: str | None = None, lang: str | None = None,
 @router.post("/generate", status_code=201)
 def generate(body: GenerateConfig, user=Depends(current_user), db=Depends(get_db)):
     cfg = body.model_dump()
-    deck_id = create_deck_row(db, user["id"], cfg, generate_for(cfg))
+    slides, engine = generate_with_engine(cfg)
+    if not cfg["title"].strip() and slides and slides[0]["type"] == "title":
+        cfg["title"] = slides[0]["title"]  # titre proposé par le modèle
+    deck_id = create_deck_row(db, user["id"], cfg, slides)
     row = db.execute("SELECT * FROM decks WHERE id = ?", (deck_id,)).fetchone()
     add_notification(db, user["id"], f"Presentation « {row['title']} » generated", "check")
     db.commit()
+    return {**deck_out(row), "engine": engine}
+
+
+@router.post("/blank", status_code=201)
+def blank_deck(user=Depends(current_user), db=Depends(get_db)):
+    """Présentation vide : une slide de titre et une slide de conclusion, dans la langue de l'utilisateur."""
+    settings = json.loads(user["settings"] or "{}")
+    lang = settings.get("defLang", "en")
+    labels = LANGS.get(lang, LANGS["en"])
+    slides = [
+        {"id": uid(), "type": "title", "title": labels["untitled"], "kicker": "", "subtitle": "", "notes": ""},
+        {"id": uid(), "type": "closing", "title": labels["thanks"], "subtitle": "", "notes": ""},
+    ]
+    deck_id = create_deck_row(db, user["id"], {"title": "", "lang": lang, "template": "corporate"}, slides)
+    db.commit()
+    row = db.execute("SELECT * FROM decks WHERE id = ?", (deck_id,)).fetchone()
     return deck_out(row)
 
 

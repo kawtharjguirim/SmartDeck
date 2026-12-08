@@ -115,15 +115,21 @@ function DashboardView() {
   const noDecks = data !== null && data.counts.all === 0 && q === "" && filter === "all";
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-10 overflow-x-clip">
       {/* Accueil */}
-      <section className="relative grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
+      <section className="relative grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
+        {/* Halos colorés du haut de page, rognés dans leur propre conteneur */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-8 h-80 bg-[radial-gradient(ellipse_60%_70%_at_50%_0%,rgb(229_138_82/0.3),transparent)] md:hidden" />
+        <div aria-hidden className="pointer-events-none absolute -inset-x-6 -top-8 bottom-0 hidden md:block">
+          <span className="absolute -right-24 -top-28 h-[420px] w-[620px] rounded-full bg-gradient-to-br from-primary/40 via-rose/40 to-mauve/25 blur-3xl" />
+          <span className="absolute -left-20 top-48 h-64 w-64 rounded-full bg-peach/35 blur-3xl" />
+        </div>
         <div className="relative z-10">
           <span className="fade-up inline-flex items-center gap-2 rounded-full bg-primary/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-accent">
             <Sparkles className="h-3.5 w-3.5" /> Your creative workspace
           </span>
           <h1 className="fade-up mt-5 font-serif text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl" style={{ animationDelay: "80ms" }}>
-            Turn ideas into <span className="grad-text">beautiful</span> presentations.
+            Turn ideas into <span className="text-primary">beautiful</span> presentations.
           </h1>
           <p className="fade-up mt-5 max-w-md text-lg text-muted" style={{ animationDelay: "160ms" }}>
             Let SmartDeck AI transform your concepts into professional and stunning slides.
@@ -140,8 +146,8 @@ function DashboardView() {
         </div>
 
         <div className="relative hidden h-[330px] lg:block" aria-hidden>
-          <span className="halo left-10 top-4 h-64 w-64 bg-primary/30" />
-          <span className="halo bottom-0 right-4 h-44 w-44 bg-rose/40" />
+          <span className="halo left-10 top-4 h-64 w-64 bg-primary/45" />
+          <span className="halo bottom-0 right-4 h-44 w-44 bg-rose/55" />
           <div className="absolute right-4 top-4 h-[200px] w-[320px] rotate-6 rounded-2xl bg-gradient-to-br from-[#F6D2B8] to-[#EFB2C1] opacity-80 shadow-lift" />
           <div className="absolute right-12 top-8 h-[200px] w-[320px] -rotate-3 rounded-2xl bg-gradient-to-br from-[#CFE0F5] to-[#E8DCF2] shadow-lift" />
           <div className="float absolute left-4 top-10 h-[230px] w-[360px] overflow-hidden rounded-2xl bg-surface shadow-lift">
@@ -163,55 +169,57 @@ function DashboardView() {
       <section id="analytics" className="grid scroll-mt-24 grid-cols-2 gap-4 lg:grid-cols-4">
         {data
           ? data.stats.map((stat, i) => <StatCard key={stat.key} stat={stat} delay={i * 80} />)
-          : [0, 1, 2, 3].map((i) => <div key={i} className="h-[104px] animate-pulse rounded-2xl bg-surface-2" />)}
+          : [0, 1, 2, 3].map((i) => <div key={i} className="h-[120px] animate-pulse rounded-2xl bg-surface-2" />)}
       </section>
-
-      {/* Activité par jour, mois ou année */}
-      <ActivityChart />
 
       {/* Accès rapide */}
       <section>
-        <div className="mb-3 flex items-end justify-between gap-4">
+        <div className="mb-4 flex items-end justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold">
+            <h2 className="flex items-center gap-2 text-xl font-bold">
               <Zap className="h-5 w-5 text-primary" /> Quick start
             </h2>
             <p className="mt-0.5 text-sm text-muted">Choose how you want to begin</p>
           </div>
           <Link href="/templates" className="text-sm font-semibold text-accent hover:underline">View all →</Link>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {QUICK_START.map((item, i) => (
             <Link
               key={item.title}
               href={item.href}
-              className="lift fade-up group flex items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-soft"
+              className="lift fade-up group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-soft"
               style={{ animationDelay: `${i * 70}ms` }}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-accent">
-                <item.icon className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{item.title}</span>
+              <div className="flex items-center justify-between">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-accent">
+                  <item.icon className="h-5 w-5" />
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 transition group-hover:bg-brand group-hover:text-ink">
+                  <ChevronRight className="h-4 w-4" />
+                </span>
+              </div>
+              <span className="min-w-0">
+                <span className="block font-semibold">{item.title}</span>
                 <span className="mt-0.5 block text-xs text-muted">{item.text}</span>
-              </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-accent transition group-hover:bg-brand group-hover:text-ink">
-                <ChevronRight className="h-4 w-4" />
               </span>
             </Link>
           ))}
         </div>
       </section>
 
+      {/* Activité : jour, mois ou année */}
+      <ActivityChart version={reloadKey} />
+
       {/* Présentations récentes et conseils */}
       <section id="recent" className="grid scroll-mt-24 gap-6 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
+            <h2 className="flex items-center gap-2 text-xl font-bold">
               <Clock className="h-5 w-5 text-primary" /> Recent presentations
             </h2>
             <div className="flex items-center gap-2">
-              <div role="tablist" aria-label="Filter presentations" className="flex gap-2">
+              <div role="tablist" aria-label="Filter presentations" className="flex rounded-full border border-border bg-surface p-1 shadow-soft">
                 {FILTERS.map((f) => {
                   const active = filter === f.key;
                   return (
@@ -222,8 +230,8 @@ function DashboardView() {
                       type="button"
                       onClick={() => go({ filter: f.key })}
                       className={cx(
-                        "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition",
-                        active ? "border-transparent bg-brand text-ink shadow-soft" : "border-border bg-surface text-muted hover:text-text",
+                        "rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
+                        active ? "bg-primary/15 text-accent" : "text-muted hover:text-text",
                       )}
                     >
                       {f.label}

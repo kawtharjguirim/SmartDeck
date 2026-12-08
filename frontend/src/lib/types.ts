@@ -55,6 +55,39 @@ export interface DashboardInsight {
 
 export type DashboardFilter = "all" | "recent" | "favorites" | "drafts";
 
+export interface AiStatus {
+  enabled: boolean;
+  model: string;
+  vision_model: string;
+  embed_model: string;
+  reachable: boolean;
+  installed: boolean;
+  vision_installed: boolean;
+  embed_installed: boolean;
+  models: string[];
+}
+
+export interface SourceFileResult {
+  name: string;
+  chars: number;
+  error: string | null;
+}
+
+export type ActivityPeriod = "day" | "month" | "year";
+
+export interface ActivityBucket {
+  key: string;
+  label: string;
+  created: number;
+  exported: number;
+}
+
+export interface ActivityData {
+  period: ActivityPeriod;
+  buckets: ActivityBucket[];
+  totals: { created: number; exported: number };
+}
+
 export interface DashboardData {
   stats: DashboardStat[];
   recent: Deck[];
@@ -122,18 +155,4 @@ export interface GenerateConfig {
   charts: boolean;
   files: string[];
   text: string;
-}
-
-export type ActivitePeriode = "jour" | "mois" | "annee";
-
-export interface ActivitePoint {
-  periode: string;
-  presentations: number;
-  exports: number;
-}
-
-export interface Activite {
-  periode: ActivitePeriode;
-  points: ActivitePoint[];
-  total: { presentations: number; exports: number };
 }

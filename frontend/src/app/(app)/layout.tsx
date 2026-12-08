@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { BarChart3, Bell, CheckCircle2, ChevronDown, FolderOpen, History, LayoutDashboard, LayoutTemplate, LogOut, Menu, Moon, Plus, Search, Settings, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -10,6 +10,7 @@ import { timeAgo } from "@/lib/format";
 import { useTheme } from "@/lib/theme";
 import type { AppNotification } from "@/lib/types";
 import Logo from "@/components/Logo";
+import UpgradeCard from "@/components/UpgradeCard";
 import { Button, Spinner, cx } from "@/components/ui";
 
 const NAV = [
@@ -18,7 +19,7 @@ const NAV = [
   { href: "/dashboard#recent", label: "My presentations", icon: FolderOpen },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/history", label: "History", icon: History },
-  { href: "/dashboard#analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/dashboard#activity", label: "Analytics", icon: BarChart3 },
   { href: "/profile", label: "Profile", icon: UserRound },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -34,6 +35,19 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [bellOpen, setBellOpen] = useState(false);
   const [notes, setNotes] = useState<AppNotification[]>([]);
   const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Ctrl + K (ou Cmd + K) place le curseur dans la recherche, comme sur la maquette.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -57,8 +71,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }
 
   const unread = notes.filter((n) => !n.read).length;
-  // Le tableau de bord n'affiche pas la barre latérale : le menu s'ouvre depuis l'en-tête.
-  const sansBarre = pathname === "/dashboard";
 
   const markAllRead = async () => {
     await api("/me/notifications/read-all", { method: "POST" }).catch(() => undefined);
@@ -78,18 +90,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      {menuOpen && <div className={cx("fixed inset-0 z-40 bg-black/30", !sansBarre && "lg:hidden")} onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMenuOpen(false)} />}
 
       <aside
         className={cx(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface p-4 transition-transform duration-300",
-          !sansBarre && "lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface p-4 transition-transform duration-300 lg:translate-x-0",
           menuOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div className="flex items-center justify-between px-2 py-2">
           <Link href="/dashboard"><Logo /></Link>
-          <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className={cx("rounded-lg p-1.5 text-muted", !sansBarre && "lg:hidden")}>
+          <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="rounded-lg p-1.5 text-muted lg:hidden">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -112,21 +123,36 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="mt-auto space-y-3">
-          <div className="rounded-2xl bg-surface-2 p-4">
-            <p className="text-xs text-muted">Signed in as</p>
-            <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs text-muted">{user.email}</p>
-          </div>
+          {pathname === "/create" ? (
+            <>
+              <UpgradeCard />
+              <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-ink">
+                  {user.name.split(" ").map((p) => p.charAt(0)).join("").slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{user.name}</p>
+                  <p className="truncate text-xs text-muted">{user.email}</p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="rounded-2xl bg-surface-2 p-4">
+              <p className="text-xs text-muted">Signed in as</p>
+              <p className="truncate text-sm font-semibold">{user.name}</p>
+              <p className="truncate text-xs text-muted">{user.email}</p>
+            </div>
+          )}
           <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-danger">
             <LogOut className="h-4 w-4" /> Log out
           </button>
         </div>
       </aside>
 
-      <div className={cx(!sansBarre && "lg:pl-64")}>
+      <div className="lg:pl-64">
         <header className="sticky top-0 z-30 border-b border-border/70 bg-bg/80 backdrop-blur-md">
           <div className="flex h-16 items-center justify-between gap-3 px-4 md:px-8">
-            <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className={cx("rounded-xl p-2 text-muted hover:bg-surface-2", !sansBarre && "lg:hidden")}>
+            <button onClick={() => setMenuOpen(true)} aria-label="Open menu" className="rounded-xl p-2 text-muted hover:bg-surface-2 lg:hidden">
               <Menu className="h-5 w-5" />
             </button>
             <form onSubmit={submitSearch} role="search" className="hidden min-w-0 flex-1 md:block md:max-w-xl">
@@ -134,12 +160,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <span className="sr-only">Search your presentations</span>
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input
+                  ref={searchRef}
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search your presentations…"
-                  className="h-11 w-full rounded-2xl border border-border bg-surface pl-11 pr-4 text-sm text-text shadow-soft placeholder:text-muted/80 transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15"
+                  placeholder="Search your presentations..."
+                  className="h-11 w-full rounded-2xl border border-border bg-surface pl-11 pr-24 text-sm text-text shadow-soft placeholder:text-muted/80 transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15"
                 />
+                <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-muted lg:block">
+                  Ctrl + K
+                </kbd>
               </label>
             </form>
             <div className="flex items-center gap-2">

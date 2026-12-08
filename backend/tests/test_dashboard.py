@@ -92,6 +92,40 @@ def test_unknown_filter_is_rejected(client):
     assert client.get("/api/dashboard?filter=bogus", headers=headers).status_code == 422
 
 
+def test_activity_buckets_by_period(client):
+    headers = _signup(client)
+    deck = _generate(client, headers, title="Activity deck")
+    client.get(f"/api/decks/{deck['id']}/export/pptx", headers=headers)
+
+    day = client.get("/api/dashboard/activity?period=day", headers=headers).json()
+    assert len(day["buckets"]) == 30
+    assert day["buckets"][-1]["created"] == 1
+    assert day["buckets"][-1]["exported"] == 1
+    assert day["totals"] == {"created": 1, "exported": 1}
+
+    month = client.get("/api/dashboard/activity?period=month", headers=headers).json()
+    assert len(month["buckets"]) == 12
+    assert month["buckets"][-1]["created"] == 1
+    assert month["totals"]["exported"] == 1
+
+    year = client.get("/api/dashboard/activity?period=year", headers=headers).json()
+    assert len(year["buckets"]) >= 5
+    assert year["buckets"][-1]["created"] == 1
+    assert year["totals"]["created"] == 1
+
+
+def test_activity_rejects_unknown_period(client):
+    headers = _signup(client)
+    assert client.get("/api/dashboard/activity?period=week", headers=headers).status_code == 422
+
+
+def test_activity_empty_account(client):
+    headers = _signup(client)
+    data = client.get("/api/dashboard/activity?period=day", headers=headers).json()
+    assert data["totals"] == {"created": 0, "exported": 0}
+    assert all(b["created"] == 0 and b["exported"] == 0 for b in data["buckets"])
+
+
 def test_other_users_do_not_leak_into_dashboard(client):
     owner = _signup(client)
     _generate(client, owner, title="Private")
@@ -99,22 +133,3 @@ def test_other_users_do_not_leak_into_dashboard(client):
     data = client.get("/api/dashboard", headers=other).json()
     assert data["recent"] == []
     assert data["counts"]["all"] == 0
-
-
-def test_activite_par_periode(client):
-    headers = _signup(client)
-    _generate(client, headers, title="Alpha")
-    attendu = {"jour": 30, "mois": 12, "annee": 5}
-    for periode, nombre in attendu.items():
-        data = client.get(f"/api/dashboard/activite?periode={periode}", headers=headers).json()
-        assert data["periode"] == periode
-        assert len(data["points"]) == nombre
-        assert data["points"][-1]["presentations"] == 1  # la présentation vient d'être créée
-        assert data["total"]["presentations"] == 1
-        assert data["total"]["exports"] == 0
-
-
-def test_activite_refuse_periode_inconnue_et_anonyme(client):
-    headers = _signup(client)
-    assert client.get("/api/dashboard/activite?periode=semaine", headers=headers).status_code == 422
-    assert client.get("/api/dashboard/activite").status_code == 401
