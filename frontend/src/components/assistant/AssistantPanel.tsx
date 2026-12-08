@@ -9,6 +9,15 @@ import AssistantAvatar from "./AssistantAvatar";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
+/** Retire le Markdown éventuel renvoyé par le modèle : gras, titres et puces. */
+function plain(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+    .replace(/^\s*[-*•]\s+/gm, "• ")
+    .trim();
+}
+
 const GREETING: Msg = {
   role: "assistant",
   content:
@@ -130,7 +139,7 @@ export default function AssistantPanel({ deck, slide, onApply }: Props) {
                     m.role === "user" ? "rounded-br-md bg-primary text-white" : "rounded-bl-md bg-surface-2 text-text",
                   )}
                 >
-                  {m.content}
+                  {plain(m.content)}
                 </p>
               </div>
             ))}
@@ -161,6 +170,15 @@ export default function AssistantPanel({ deck, slide, onApply }: Props) {
           </div>
 
           <form onSubmit={send} className="space-y-2 border-t border-border p-3">
+            <button
+              type="button"
+              onClick={rewrite}
+              disabled={!slide || !input.trim() || busy !== null}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/50 bg-primary/5 px-3 py-2 text-xs font-semibold text-accent hover:bg-primary/10 disabled:opacity-50"
+            >
+              {busy === "rewrite" ? <Wand2 className="h-3.5 w-3.5 animate-pulse" /> : <PenLine className="h-3.5 w-3.5" />}
+              {busy === "rewrite" ? "Rewriting this slide…" : "Rewrite this slide with the text above"}
+            </button>
             <div className="flex items-end gap-2">
               <textarea
                 value={input}
@@ -181,15 +199,9 @@ export default function AssistantPanel({ deck, slide, onApply }: Props) {
                 <Send className="h-4 w-4" />
               </button>
             </div>
-            <button
-              type="button"
-              onClick={rewrite}
-              disabled={!slide || !input.trim() || busy !== null}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-accent hover:bg-surface-2 disabled:opacity-50"
-            >
-              {busy === "rewrite" ? <Wand2 className="h-3.5 w-3.5 animate-pulse" /> : <PenLine className="h-3.5 w-3.5" />}
-              {busy === "rewrite" ? "Rewriting this slide…" : "Rewrite this slide with the text above"}
-            </button>
+            <p className="text-[11px] leading-snug text-muted">
+              Enter sends a message to the coach. The button above rewrites the current slide.
+            </p>
           </form>
         </section>
       )}
