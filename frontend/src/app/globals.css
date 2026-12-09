@@ -6,24 +6,24 @@
 /*
  * SYSTÈME DE DESIGN : tokens (voir DESIGN.md).
  * Les couleurs sont des triplets RGB pour permettre l'opacité (bg-primary/20).
- * Règle de contraste : texte sur fond clair ≥ 4,5:1 ; texte sur dégradé = blanc (--ink).
+ * Règle de contraste : texte sur fond clair ≥ 4,5:1 ; texte sur dégradé = encre marine (--ink).
  */
 :root {
   /* Neutres */
-  --bg: 249 248 252;          /* #F9F8FC */
+  --bg: 255 250 250;          /* #FFFAFA */
   --surface: 255 255 255;     /* #FFFFFF */
-  --surface-2: 240 237 250;   /* #F0EDFA */
-  --text: 26 27 75;           /* #1A1B4B (encre marine) */
-  --muted: 100 98 130;        /* #646282 */
-  --border: 226 222 243;      /* #E2DEF3 */
+  --surface-2: 255 240 239;   /* #FFF0EF */
+  --text: 21 25 54;           /* #151936 (navy) */
+  --muted: 105 103 120;       /* #696778 */
+  --border: 233 229 232;      /* #E9E5E8 */
 
-  /* Marque SmartDeck : violet, magenta, orange */
-  --primary: 109 77 224;      /* #6D4DE0 : remplissages, anneaux de focus */
-  --accent: 79 55 176;        /* #4F37B0 : texte et liens sur fond clair */
-  --peach: 244 135 75;        /* #F4874B */
-  --rose: 214 70 159;         /* #D6469F */
-  --mauve: 167 139 250;       /* #A78BFA */
-  --ink: 255 255 255;         /* blanc : texte sur dégradé violet */
+  /* Marque SmartDeck : peach, coral, pink, purple, navy */
+  --primary: 255 171 114;     /* #FFAB72 : remplissages, anneaux de focus */
+  --accent: 122 91 208;       /* #7A5BD0 : texte et liens sur fond clair (purple foncé, AA) */
+  --peach: 255 171 114;       /* #FFAB72 */
+  --rose: 245 185 207;        /* #F5B9CF */
+  --mauve: 168 138 239;       /* #A88AEF */
+  --ink: 21 25 54;            /* #151936 : texte sur dégradé peach */
 
   /* Accents des modèles et états */
   --blue: 123 189 233;        /* Sky */
@@ -33,10 +33,10 @@
   --warn: 242 163 107;
 
   /* Dégradés */
-  --grad: linear-gradient(120deg, #6D4DE0 0%, #D6469F 55%, #F4874B 100%);
-  --grad-btn: linear-gradient(120deg, #6D4DE0 0%, #D6469F 100%);
+  --grad: linear-gradient(120deg, #FFAB72 0%, #F5B9CF 50%, #A88AEF 100%);
+  --grad-btn: linear-gradient(120deg, #FFAB72 0%, #F87978 100%);
   /* Texte en dégradé : plus foncé sur fond clair (≥ 3:1 pour le grand texte) */
-  --grad-text: linear-gradient(120deg, #4F37B0 0%, #B8327F 55%, #C4602E 100%);
+  --grad-text: linear-gradient(120deg, #D9644F 0%, #C2578F 55%, #7A5BD0 100%);
 
   /* Typographie */
   --display: "Plus Jakarta Sans", "Inter", sans-serif;
@@ -47,24 +47,24 @@
   --radius: 16px;
   --radius-lg: 24px;
   --shadow: 0 1px 2px rgba(40, 35, 45, 0.04), 0 8px 24px rgba(40, 35, 45, 0.06);
-  --shadow-lg: 0 24px 60px rgba(26, 27, 75, 0.18);
-  --shadow-glow: 0 10px 30px rgba(109, 77, 224, 0.35);
+  --shadow-lg: 0 24px 60px rgba(21, 25, 54, 0.16);
+  --shadow-glow: 0 10px 30px rgba(255, 171, 114, 0.4);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 200ms;
   --dur-base: 420ms;
 }
 
 .dark {
-  --bg: 17 16 36;             /* #111024 */
-  --surface: 26 25 50;        /* #1A1932 */
-  --surface-2: 36 35 66;      /* #242342 */
-  --text: 249 248 252;        /* #F9F8FC */
-  --muted: 170 168 200;       /* #AAA8C8 */
-  --border: 52 50 90;         /* #34325A */
-  --accent: 185 166 255;      /* #B9A6FF : plus clair sur fond sombre */
+  --bg: 21 25 54;             /* #151936 */
+  --surface: 30 35 70;        /* #1E2346 */
+  --surface-2: 40 46 88;      /* #282E58 */
+  --text: 255 250 250;        /* #FFFAFA */
+  --muted: 176 178 200;       /* #B0B2C8 */
+  --border: 56 62 104;        /* #383E68 */
+  --accent: 255 171 114;      /* #FFAB72 : peach sur fond sombre */
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 10px 30px rgba(109, 77, 224, 0.3);
+  --shadow-glow: 0 10px 30px rgba(255, 171, 114, 0.25);
   --grad-text: var(--grad);
 }
 
@@ -194,7 +194,7 @@
   border-radius: inherit;
   padding: 1.5px;
   pointer-events: none;
-  background: conic-gradient(from var(--ang), #6D4DE0, #D6469F, #A78BFA, #6D4DE0);
+  background: conic-gradient(from var(--ang), #FFAB72, #F5B9CF, #A88AEF, #FFAB72);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;

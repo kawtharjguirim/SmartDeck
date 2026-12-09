@@ -6,10 +6,10 @@ import type { DashboardStat } from "@/lib/types";
 import { cx } from "@/components/ui";
 
 const META: Record<DashboardStat["key"], { icon: typeof FileStack; tile: string; line: string }> = {
-  presentations: { icon: FileStack, tile: "bg-primary/15 text-primary", line: "#6D4DE0" },
-  slides: { icon: Layers, tile: "bg-mauve/15 text-mauve", line: "#A78BFA" },
-  exports: { icon: Download, tile: "bg-peach/25 text-accent", line: "#F4874B" },
-  drafts: { icon: FileText, tile: "bg-rose/30 text-accent", line: "#D6469F" },
+  presentations: { icon: FileStack, tile: "bg-primary/15 text-primary", line: "#FFAB72" },
+  slides: { icon: Layers, tile: "bg-mauve/15 text-mauve", line: "#A88AEF" },
+  exports: { icon: Download, tile: "bg-peach/25 text-accent", line: "#F87978" },
+  drafts: { icon: FileText, tile: "bg-rose/30 text-accent", line: "#F5B9CF" },
 };
 
 /** Compte progressivement jusqu'à la valeur (désactivé avec « réduire les mouvements »). */
