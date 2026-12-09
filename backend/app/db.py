@@ -67,6 +67,19 @@ CREATE TABLE IF NOT EXISTS export_events (
     created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_exports_user ON export_events(user_id, created_at);
+CREATE TABLE IF NOT EXISTS deck_members (
+    deck_id    TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role       TEXT NOT NULL CHECK (role IN ('viewer', 'editor')),
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (deck_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_members_user ON deck_members(user_id);
+CREATE TABLE IF NOT EXISTS deck_links (
+    deck_id    TEXT PRIMARY KEY REFERENCES decks(id) ON DELETE CASCADE,
+    token      TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL
+);
 """
 
 # Colonnes ajoutées après la première version : ajoutées si absentes (bases existantes incluses).

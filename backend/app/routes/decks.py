@@ -30,11 +30,28 @@ def _owned(db, user, deck_id: str):
     return row
 
 
+def _access(db, user, deck_id: str, edit: bool = False):
+    """Propriétaire, éditeur (modification) ou lecteur (consultation). Sinon 404."""
+    row = db.execute("SELECT * FROM decks WHERE id = ?", (deck_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Presentation not found")
+    if row["user_id"] == user["id"]:
+        return row
+    member = db.execute("SELECT role FROM deck_members WHERE deck_id = ? AND user_id = ?",
+                        (deck_id, user["id"])).fetchone()
+    if member is None:
+        raise HTTPException(404, "Presentation not found")
+    if edit and member["role"] != "editor":
+        raise HTTPException(403, "You have read-only access to this presentation")
+    return row
+
+
 @router.get("")
 def list_decks(q: str = "", status: str | None = None, lang: str | None = None,
                user=Depends(current_user), db=Depends(get_db)):
-    sql = "SELECT * FROM decks WHERE user_id = ?"
-    params: list = [user["id"]]
+    sql = ("SELECT * FROM decks WHERE (user_id = ? "
+           "OR id IN (SELECT deck_id FROM deck_members WHERE user_id = ?))")
+    params: list = [user["id"], user["id"]]
     if q.strip():
         sql += " AND title LIKE ?"
         params.append(f"%{q.strip()}%")
@@ -79,12 +96,12 @@ def blank_deck(user=Depends(current_user), db=Depends(get_db)):
 
 @router.get("/{deck_id}")
 def get_deck(deck_id: str, user=Depends(current_user), db=Depends(get_db)):
-    return deck_out(_owned(db, user, deck_id))
+    return deck_out(_access(db, user, deck_id))
 
 
 @router.patch("/{deck_id}")
 def update_deck(deck_id: str, body: DeckUpdate, user=Depends(current_user), db=Depends(get_db)):
-    _owned(db, user, deck_id)
+    _access(db, user, deck_id, edit=True)
     changes = body.model_dump(exclude_none=True)
     if "template" in changes and changes["template"] not in TEMPLATE_IDS:
         raise HTTPException(422, "Unknown template")
@@ -94,7 +111,7 @@ def update_deck(deck_id: str, body: DeckUpdate, user=Depends(current_user), db=D
     assignments = ", ".join(f"{key} = ?" for key in changes)  # clés = champs du schéma
     db.execute(f"UPDATE decks SET {assignments} WHERE id = ?", (*changes.values(), deck_id))
     db.commit()
-    return deck_out(_owned(db, user, deck_id))
+    return deck_out(_access(db, user, deck_id))
 
 
 @router.delete("/{deck_id}")
