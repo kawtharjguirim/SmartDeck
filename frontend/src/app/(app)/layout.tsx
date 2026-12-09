@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Bell, CheckCircle2, ChevronDown, History, LayoutDashboard, LayoutTemplate, LogOut, Menu, Moon, Plus, Search, Settings, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { Bell, CheckCircle2, ChevronDown, CreditCard, History, LayoutDashboard, LayoutTemplate, LogOut, Menu, Moon, Plus, Search, Settings, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
@@ -18,6 +18,7 @@ const NAV = [
   { href: "/create", label: "New presentation", icon: Plus },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/history", label: "History", icon: History },
+  { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/profile", label: "Profile", icon: UserRound },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

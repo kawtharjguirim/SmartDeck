@@ -43,3 +43,13 @@ OLLAMA_EMBED_MODEL = os.environ.get("OLLAMA_EMBED_MODEL", "bge-m3")        # rec
 OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "600"))  # le premier chargement d'un modèle 8B peut dépasser 4 min sur CPU
 OCR_LANG = os.environ.get("SMARTDECK_OCR_LANG", "fr")  # langue PaddleOCR (en, fr, ar…)
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+# Abonnement Pro (Stripe Checkout, mode test par défaut). Sans clé, la facturation reste désactivée.
+STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+PRO_PRICE_CENTS = int(os.environ.get("PRO_PRICE_CENTS", "1200"))      # 12,00 USD par mois (page d'accueil)
+PRO_ANNUAL_CENTS = int(os.environ.get("PRO_ANNUAL_CENTS", "10800"))  # 108,00 USD par an (9 $/mois, -25 %)
+PRO_CURRENCY = os.environ.get("PRO_CURRENCY", "usd")
+TEAM_PRICE_CENTS = int(os.environ.get("TEAM_PRICE_CENTS", "2900"))      # 29,00 USD par mois (page d'accueil)
+TEAM_ANNUAL_CENTS = int(os.environ.get("TEAM_ANNUAL_CENTS", "27600"))  # 276,00 USD par an (23 $/mois, -25 %)
+STRIPE_ENABLED = bool(STRIPE_SECRET_KEY)

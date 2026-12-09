@@ -18,7 +18,7 @@ def user_out(row) -> dict:
         "id": row["id"], "name": row["name"], "email": row["email"], "role": row["role"],
         "org": row["org"], "bio": row["bio"], "avatar": row["avatar"], "provider": row["provider"],
         "googleConnected": bool(row["google_email"]), "googleEmail": row["google_email"] or "",
-        "settings": settings,
+        "settings": settings, "plan": row["plan"] or "free",
     }
 
 
