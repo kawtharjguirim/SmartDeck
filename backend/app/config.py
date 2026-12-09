@@ -47,9 +47,11 @@ MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 # Abonnement Pro (Stripe Checkout, mode test par défaut). Sans clé, la facturation reste désactivée.
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
-PRO_PRICE_CENTS = int(os.environ.get("PRO_PRICE_CENTS", "1200"))      # 12,00 USD par mois (page d'accueil)
-PRO_ANNUAL_CENTS = int(os.environ.get("PRO_ANNUAL_CENTS", "10800"))  # 108,00 USD par an (9 $/mois, -25 %)
-PRO_CURRENCY = os.environ.get("PRO_CURRENCY", "usd")
-TEAM_PRICE_CENTS = int(os.environ.get("TEAM_PRICE_CENTS", "2900"))      # 29,00 USD par mois (page d'accueil)
-TEAM_ANNUAL_CENTS = int(os.environ.get("TEAM_ANNUAL_CENTS", "27600"))  # 276,00 USD par an (23 $/mois, -25 %)
+# Identifiants des prix créés dans le catalogue Stripe (Product catalog). Un prix par plan et par période.
+STRIPE_PRICES = {
+    ("pro", "month"): os.environ.get("STRIPE_PRICE_PRO_MONTH", ""),
+    ("pro", "year"): os.environ.get("STRIPE_PRICE_PRO_YEAR", ""),
+    ("team", "month"): os.environ.get("STRIPE_PRICE_TEAM_MONTH", ""),
+    ("team", "year"): os.environ.get("STRIPE_PRICE_TEAM_YEAR", ""),
+}
 STRIPE_ENABLED = bool(STRIPE_SECRET_KEY)

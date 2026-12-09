@@ -136,44 +136,113 @@ def test_checkout_rejects_unknown_interval(client, stripe_on):
     assert res.status_code == 422
 
 
-def test_session_payload_uses_annual_price(monkeypatch):
+PRICES = {
+    ("pro", "month"): "price_pro_m",
+    ("pro", "year"): "price_pro_y",
+    ("team", "month"): "price_team_m",
+    ("team", "year"): "price_team_y",
+}
+
+
+@pytest.fixture
+def catalog(monkeypatch):
+    monkeypatch.setattr(config, "STRIPE_PRICES", dict(PRICES))
+
+
+class FakeResponse:
+    def __init__(self, body, status=200):
+        self.status_code = status
+        self._body = body
+
+    def json(self):
+        return self._body
+
+
+def test_session_uses_catalog_price_id(monkeypatch, catalog):
     sent = {}
 
-    class FakeResponse:
-        status_code = 200
-
-        def json(self):
-            return {"url": "https://checkout.test/annual"}
-
-    def fake_post(url, data=None, headers=None, timeout=None):
+    def fake_request(method, url, data=None, headers=None, timeout=None):
         sent.update(data)
-        return FakeResponse()
+        return FakeResponse({"url": "https://checkout.test/annual"})
 
-    monkeypatch.setattr(billing.httpx, "post", fake_post)
-    billing.create_checkout_session("user-1", "a@example.com", interval="year")
-    assert sent["line_items[0][price_data][recurring][interval]"] == "year"
-    assert sent["line_items[0][price_data][unit_amount]"] == str(config.PRO_ANNUAL_CENTS)
-    assert sent["line_items[0][price_data][product_data][name]"] == "SmartDeck Pro (annual)"
+    monkeypatch.setattr(billing.httpx, "request", fake_request)
+    billing.create_checkout_session("user-1", "a@example.com", plan="pro", interval="year")
+    assert sent["line_items[0][price]"] == "price_pro_y"
+    assert "line_items[0][price_data][unit_amount]" not in sent
 
 
-def test_team_plan_uses_team_price_and_metadata(monkeypatch):
+def test_missing_price_id_returns_503(client, monkeypatch):
+    monkeypatch.setattr(config, "STRIPE_ENABLED", True)
+    monkeypatch.setattr(config, "STRIPE_PRICES", {})
+    res = client.post("/api/billing/checkout", headers=_signup(client)[0], json={"plan": "team", "interval": "month"})
+    assert res.status_code == 503
+
+
+def test_team_checkout_sends_metadata_plan(monkeypatch, catalog):
     sent = {}
 
-    class FakeResponse:
-        status_code = 200
-
-        def json(self):
-            return {"url": "https://checkout.test/team"}
-
-    def fake_post(url, data=None, headers=None, timeout=None):
+    def fake_request(method, url, data=None, headers=None, timeout=None):
         sent.update(data)
-        return FakeResponse()
+        return FakeResponse({"url": "https://checkout.test/team"})
 
-    monkeypatch.setattr(billing.httpx, "post", fake_post)
+    monkeypatch.setattr(billing.httpx, "request", fake_request)
     billing.create_checkout_session("user-2", "b@example.com", plan="team", interval="month")
-    assert sent["line_items[0][price_data][unit_amount]"] == str(config.TEAM_PRICE_CENTS)
-    assert sent["line_items[0][price_data][product_data][name]"] == "SmartDeck Team (monthly)"
+    assert sent["line_items[0][price]"] == "price_team_m"
     assert sent["metadata[plan]"] == "team"
+
+
+def test_change_plan_updates_subscription_with_proration(client, monkeypatch, catalog):
+    monkeypatch.setattr(config, "STRIPE_ENABLED", True)
+    headers, user_id = _signup(client)
+    conn = connect()
+    conn.execute("UPDATE users SET plan = 'pro', stripe_subscription_id = 'sub_1' WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+
+    calls = []
+
+    def fake_request(method, url, data=None, headers=None, timeout=None):
+        calls.append((method, url, dict(data or {})))
+        if method == "GET":
+            return FakeResponse({"id": "sub_1", "items": {"data": [{"id": "si_1", "price": {"id": "price_pro_m"}}]}})
+        return FakeResponse({"id": "sub_1"})
+
+    monkeypatch.setattr(billing.httpx, "request", fake_request)
+    res = client.post("/api/billing/change-plan", headers=headers, json={"plan": "team", "interval": "month"})
+    assert res.status_code == 200
+    update = [c for c in calls if c[0] == "POST"][0]
+    assert update[1].endswith("/subscriptions/sub_1")
+    assert update[2]["items[0][id]"] == "si_1"
+    assert update[2]["items[0][price]"] == "price_team_m"
+    assert update[2]["proration_behavior"] == "create_prorations"
+
+    conn = connect()
+    assert conn.execute("SELECT plan FROM users WHERE id = ?", (user_id,)).fetchone()["plan"] == "team"
+    conn.close()
+
+
+def test_change_plan_requires_subscription(client, monkeypatch, catalog):
+    monkeypatch.setattr(config, "STRIPE_ENABLED", True)
+    res = client.post("/api/billing/change-plan", headers=_signup(client)[0], json={"plan": "team"})
+    assert res.status_code == 409
+
+
+def test_subscription_updated_event_sets_plan_from_price(client, monkeypatch, catalog):
+    monkeypatch.setattr(config, "STRIPE_WEBHOOK_SECRET", SECRET)
+    headers, user_id = _signup(client)
+    conn = connect()
+    conn.execute("UPDATE users SET plan = 'pro', stripe_subscription_id = 'sub_2' WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+    event = {"type": "customer.subscription.updated",
+             "data": {"object": {"id": "sub_2", "status": "active",
+                                 "items": {"data": [{"price": {"id": "price_team_y"}}]}}}}
+    payload = json.dumps(event).encode()
+    client.post("/api/billing/webhook", content=payload,
+                headers={"Stripe-Signature": _sign(payload, int(time.time()))})
+    conn = connect()
+    assert conn.execute("SELECT plan FROM users WHERE id = ?", (user_id,)).fetchone()["plan"] == "team"
+    conn.close()
 
 
 def test_webhook_team_checkout_sets_team_plan(client, stripe_on):
@@ -196,3 +265,67 @@ def test_webhook_team_checkout_sets_team_plan(client, stripe_on):
 def test_checkout_rejects_unknown_plan(client, stripe_on):
     res = client.post("/api/billing/checkout", headers=_signup(client)[0], json={"plan": "enterprise"})
     assert res.status_code == 422
+
+
+def test_change_plan_finds_subscription_from_customer(client, monkeypatch, catalog):
+    monkeypatch.setattr(config, "STRIPE_ENABLED", True)
+    headers, user_id = _signup(client)
+    conn = connect()
+    conn.execute("UPDATE users SET plan = 'pro', stripe_customer_id = 'cus_old', stripe_subscription_id = NULL "
+                 "WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+
+    def fake_request(method, url, data=None, headers=None, timeout=None):
+        if method == "GET" and "/subscriptions?customer=cus_old" in url:
+            return FakeResponse({"data": [{"id": "sub_found"}]})
+        if method == "GET":
+            return FakeResponse({"id": "sub_found", "items": {"data": [{"id": "si_9", "price": {"id": "price_pro_m"}}]}})
+        return FakeResponse({"id": "sub_found"})
+
+    monkeypatch.setattr(billing.httpx, "request", fake_request)
+    res = client.post("/api/billing/change-plan", headers=headers, json={"plan": "team", "interval": "month"})
+    assert res.status_code == 200
+    conn = connect()
+    assert conn.execute("SELECT stripe_subscription_id FROM users WHERE id = ?", (user_id,)).fetchone()[0] == "sub_found"
+    conn.close()
+
+
+def test_overview_free_user_has_no_invoices(client, monkeypatch):
+    monkeypatch.setattr(config, "STRIPE_ENABLED", True)
+    res = client.get("/api/billing/overview", headers=_signup(client)[0])
+    assert res.status_code == 200
+    body = res.json()
+    assert body["plan"] == "free"
+    assert body["invoices"] == []
+    assert body["status"] is None
+
+
+def test_overview_returns_subscription_and_invoices(client, monkeypatch):
+    monkeypatch.setattr(config, "STRIPE_ENABLED", True)
+    headers, user_id = _signup(client)
+    conn = connect()
+    conn.execute("UPDATE users SET plan = 'team', stripe_customer_id = 'cus_ov', stripe_subscription_id = 'sub_ov' "
+                 "WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+
+    def fake_request(method, url, data=None, headers=None, timeout=None):
+        if "/subscriptions/sub_ov" in url:
+            return FakeResponse({"id": "sub_ov", "status": "active", "current_period_end": 1800000000,
+                                 "cancel_at_period_end": False,
+                                 "items": {"data": [{"price": {"recurring": {"interval": "year"}}}]}})
+        if "/invoices?customer=cus_ov" in url:
+            return FakeResponse({"data": [{"id": "in_1", "number": "INV-1", "created": 1799000000,
+                                           "amount_paid": 27600, "currency": "usd", "status": "paid",
+                                           "invoice_pdf": "https://pdf.test/in_1", "hosted_invoice_url": "https://h.test"}]})
+        raise AssertionError(url)
+
+    monkeypatch.setattr(billing.httpx, "request", fake_request)
+    body = client.get("/api/billing/overview", headers=headers).json()
+    assert body["plan"] == "team"
+    assert body["interval"] == "year"
+    assert body["status"] == "active"
+    assert body["renews_at"] == 1800000000
+    assert body["invoices"][0]["amount"] == 27600
+    assert body["invoices"][0]["pdf"] == "https://pdf.test/in_1"
