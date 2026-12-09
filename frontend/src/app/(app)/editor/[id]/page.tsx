@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Maximize2, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Maximize2, RefreshCw, Save, Share2 } from "lucide-react";
 import { api, downloadExport } from "@/lib/api";
 import { SAMPLE_TEMPLATE } from "@/lib/samples";
 import { useToast } from "@/lib/toast";
 import type { Deck, Slide, Template } from "@/lib/types";
 import AssistantPanel from "@/components/assistant/AssistantPanel";
 import PresentMode from "@/components/PresentMode";
+import ShareDialog from "@/components/ShareDialog";
 import SlideView from "@/components/SlideView";
 import { Button, Field, Input, Select, Textarea, cx } from "@/components/ui";
 
@@ -49,6 +50,7 @@ export default function EditorPage() {
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [presenting, setPresenting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
@@ -168,6 +170,7 @@ export default function EditorPage() {
           <option value="Draft">Draft</option>
         </Select>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setSharing(true)}><Share2 className="h-4 w-4" /> Share</Button>
           <Button variant="outline" size="sm" onClick={() => setPresenting(true)}><Maximize2 className="h-4 w-4" /> Present</Button>
           <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => exportAs("pptx")}><Download className="h-4 w-4" /> PPTX</Button>
           <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => exportAs("pdf")}><Download className="h-4 w-4" /> PDF</Button>
@@ -255,6 +258,8 @@ export default function EditorPage() {
           setDraft((d) => (d ? { ...d, slides: d.slides.map((s, i) => (i === current ? { ...next, id: s.id } : s)) } : d))
         }
       />
+
+      <ShareDialog deckId={draft.id} open={sharing} onClose={() => setSharing(false)} />
 
       {presenting && (
         <PresentMode
