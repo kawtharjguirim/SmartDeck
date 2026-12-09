@@ -133,6 +133,7 @@ export interface User {
   googleConnected: boolean;
   googleEmail: string;
   settings: Settings;
+  plan: "free" | "pro" | "team";
 }
 
 export interface AppNotification {
