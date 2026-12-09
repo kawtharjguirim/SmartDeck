@@ -88,8 +88,60 @@ def stripe_call(method: str, path: str, data: dict | None = None) -> dict:
     except httpx.HTTPError as exc:
         raise HTTPException(502, "Stripe is unreachable, try again later") from exc
     if res.status_code >= 400:
-        raise HTTPException(502, "Stripe rejected the request")
+        try:
+            message = res.json()["error"]["message"]
+        except (ValueError, KeyError, TypeError):
+            message = f"HTTP {res.status_code}"
+        raise HTTPException(502, f"Stripe: {message}")
     return res.json()
+
+
+def _interval_of(subscription: dict) -> str | None:
+    items = (subscription.get("items") or {}).get("data") or []
+    if not items:
+        return None
+    return ((items[0].get("price") or {}).get("recurring") or {}).get("interval")
+
+
+@router.get("/overview")
+def overview(user=Depends(current_user)):
+    """Résumé de l'abonnement et historique des factures, lus chez Stripe."""
+    result = {
+        "plan": user["plan"] or "free",
+        "interval": None,
+        "status": None,
+        "renews_at": None,
+        "cancel_at_period_end": False,
+        "invoices": [],
+    }
+    if not config.STRIPE_ENABLED:
+        return result
+    subscription_id = user["stripe_subscription_id"]
+    if subscription_id:
+        sub = stripe_call("GET", f"/subscriptions/{subscription_id}")
+        result.update({
+            "interval": _interval_of(sub),
+            "status": sub.get("status"),
+            "renews_at": sub.get("current_period_end"),
+            "cancel_at_period_end": bool(sub.get("cancel_at_period_end")),
+        })
+    customer = user["stripe_customer_id"]
+    if customer:
+        invoices = stripe_call("GET", f"/invoices?customer={customer}&limit=20").get("data", [])
+        result["invoices"] = [
+            {
+                "id": inv["id"],
+                "number": inv.get("number"),
+                "created": inv.get("created"),
+                "amount": inv.get("amount_paid") or inv.get("amount_due") or 0,
+                "currency": inv.get("currency"),
+                "status": inv.get("status"),
+                "pdf": inv.get("invoice_pdf"),
+                "url": inv.get("hosted_invoice_url"),
+            }
+            for inv in invoices
+        ]
+    return result
 
 
 @router.post("/checkout")
@@ -107,8 +159,16 @@ def change_plan(body: ChangePlanBody, user=Depends(current_user), db=Depends(get
     """Passe l'abonnement en cours à un autre plan ou une autre période, avec proratisation."""
     if not config.STRIPE_ENABLED:
         raise HTTPException(503, "Payments are not configured on this server")
+    if user["plan"] not in PAID_PLANS:
+        raise HTTPException(409, "No active subscription to change")
     subscription_id = user["stripe_subscription_id"]
-    if user["plan"] not in PAID_PLANS or not subscription_id:
+    if not subscription_id and user["stripe_customer_id"]:
+        # Abonnement payé avant l'enregistrement de son identifiant : on le retrouve chez Stripe.
+        found = stripe_call("GET", f"/subscriptions?customer={user['stripe_customer_id']}&status=active&limit=1")
+        if found.get("data"):
+            subscription_id = found["data"][0]["id"]
+            db.execute("UPDATE users SET stripe_subscription_id = ? WHERE id = ?", (subscription_id, user["id"]))
+    if not subscription_id:
         raise HTTPException(409, "No active subscription to change")
     target = price_id(body.plan, body.interval)
     subscription = stripe_call("GET", f"/subscriptions/{subscription_id}")
@@ -154,9 +214,11 @@ async def webhook(request: Request, db=Depends(get_db)):
         if plan and obj.get("status") in ("active", "trialing"):
             db.execute("UPDATE users SET plan = ? WHERE stripe_subscription_id = ?", (plan, obj.get("id")))
     elif kind == "customer.subscription.deleted":
+        # On ne rétrograde que le compte dont l'abonnement supprimé est bien celui enregistré.
+        # Le repli sur le client ne sert qu'aux comptes sans identifiant d'abonnement.
         db.execute(
-            "UPDATE users SET plan = 'free', stripe_subscription_id = NULL WHERE stripe_subscription_id = ? "
-            "OR stripe_customer_id = ?",
+            "UPDATE users SET plan = 'free', stripe_subscription_id = NULL "
+            "WHERE stripe_subscription_id = ? OR (stripe_subscription_id IS NULL AND stripe_customer_id = ?)",
             (obj.get("id"), obj.get("customer")),
         )
     return {"received": True}
