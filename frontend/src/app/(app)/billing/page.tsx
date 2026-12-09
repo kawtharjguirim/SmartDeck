@@ -39,12 +39,10 @@ const PLAN_INFO: Record<PaidPlan, { name: string; text: string; features: string
 const FREE_FEATURES = ["5 presentations per month", "8 templates", "PDF export", "FR · EN · AR content"];
 
 export default function BillingPage() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const toast = useToast();
   const [interval, setInterval] = useState<Interval>("year");
   const [busy, setBusy] = useState<PaidPlan | null>(null);
-
-  const hasPaidPlan = user?.plan === "pro" || user?.plan === "team";
 
   const upgrade = async (plan: PaidPlan) => {
     setBusy(plan);
@@ -56,6 +54,21 @@ export default function BillingPage() {
       window.location.href = url;
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not start the checkout", "error");
+      setBusy(null);
+    }
+  };
+
+  // Abonné déjà payant : changement de plan sur l'abonnement existant (proratisé par Stripe).
+  const switchPlan = async (plan: PaidPlan) => {
+    setBusy(plan);
+    try {
+      await api("/billing/change-plan", { method: "POST", json: { plan, interval } });
+      const fresh = await api<User>("/me");
+      setUser(fresh);
+      toast(`You are now on ${PLAN_INFO[plan].name}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not change the plan", "error");
+    } finally {
       setBusy(null);
     }
   };
@@ -75,7 +88,6 @@ export default function BillingPage() {
               type="button"
               role="radio"
               aria-checked={interval === opt.value}
-              disabled={hasPaidPlan}
               onClick={() => setInterval(opt.value)}
               className={cx(
                 "rounded-full px-4 py-1.5 text-sm font-semibold transition disabled:opacity-60",
@@ -90,8 +102,8 @@ export default function BillingPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <FreeCard user={user} />
-        <PaidCard plan="pro" interval={interval} user={user} busy={busy} onUpgrade={upgrade} />
-        <PaidCard plan="team" interval={interval} user={user} busy={busy} onUpgrade={upgrade} />
+        <PaidCard plan="pro" interval={interval} user={user} busy={busy} onUpgrade={upgrade} onSwitch={switchPlan} />
+        <PaidCard plan="team" interval={interval} user={user} busy={busy} onUpgrade={upgrade} onSwitch={switchPlan} />
       </div>
 
       <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
@@ -127,18 +139,20 @@ function PaidCard({
   user,
   busy,
   onUpgrade,
+  onSwitch,
 }: {
   plan: PaidPlan;
   interval: Interval;
   user: User | null;
   busy: PaidPlan | null;
   onUpgrade: (plan: PaidPlan) => void;
+  onSwitch: (plan: PaidPlan) => void;
 }) {
   const info = PLAN_INFO[plan];
   const Icon = info.icon;
   const price = PRICES[plan][interval];
   const isCurrent = user?.plan === plan;
-  const hasOtherPaid = !!user && (user.plan === "pro" || user.plan === "team") && !isCurrent;
+  const hasPaid = user?.plan === "pro" || user?.plan === "team";
   const isPopular = plan === "pro";
 
   return (
@@ -183,15 +197,17 @@ function PaidCard({
           <Button
             size="lg"
             className="group w-full"
-            onClick={() => onUpgrade(plan)}
-            disabled={busy !== null || hasOtherPaid}
+            onClick={() => (hasPaid ? onSwitch(plan) : onUpgrade(plan))}
+            disabled={busy !== null}
           >
             {busy === plan ? (
               <Loader2 className="h-5 w-5 animate-spin" />
             ) : (
               <Sparkles className="h-5 w-5 transition group-hover:rotate-12" />
             )}
-            {busy === plan ? "Opening checkout…" : `Upgrade to ${info.name}`}
+            {busy === plan
+              ? hasPaid ? "Switching…" : "Opening checkout…"
+              : hasPaid ? `Switch to ${info.name}` : `Upgrade to ${info.name}`}
           </Button>
         )}
       </div>

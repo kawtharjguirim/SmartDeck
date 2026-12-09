@@ -87,6 +87,7 @@ MIGRATIONS = [
     ("decks", "favorite", "INTEGER NOT NULL DEFAULT 0"),
     ("users", "plan", "TEXT NOT NULL DEFAULT 'free'"),
     ("users", "stripe_customer_id", "TEXT"),
+    ("users", "stripe_subscription_id", "TEXT"),
 ]
 
 
