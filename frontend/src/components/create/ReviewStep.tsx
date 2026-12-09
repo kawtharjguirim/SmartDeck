@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Cpu, Loader2, Sparkles, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Cpu, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { AiStatus, Template } from "@/lib/types";
 import { LANGS, type Settings } from "./ConfigStep";
@@ -14,31 +14,6 @@ interface Props {
   error: string;
   onBack: () => void;
   onGenerate: () => void;
-}
-
-export function AiBadge({ ai }: { ai: AiStatus | null }) {
-  if (ai === null) {
-    return <span className="inline-flex items-center gap-2 rounded-full bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted">Checking local model…</span>;
-  }
-  if (ai.reachable && ai.installed) {
-    return (
-      <span className="inline-flex items-center gap-2 rounded-full bg-success/15 px-3 py-1.5 text-xs font-semibold text-success">
-        <span className="h-2 w-2 rounded-full bg-success" /> Local model ready · {ai.model}
-      </span>
-    );
-  }
-  if (ai.reachable) {
-    return (
-      <span className="inline-flex items-center gap-2 rounded-full bg-warn/15 px-3 py-1.5 text-xs font-semibold text-accent">
-        <AlertTriangle className="h-3.5 w-3.5" /> {ai.model} is not installed · run ollama pull {ai.model}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-warn/15 px-3 py-1.5 text-xs font-semibold text-accent">
-      <AlertTriangle className="h-3.5 w-3.5" /> Ollama is offline · the template engine will be used
-    </span>
-  );
 }
 
 export default function ReviewStep({ cfg, template, sourceLabel, ai, busy, error, onBack, onGenerate }: Props) {
@@ -56,21 +31,22 @@ export default function ReviewStep({ cfg, template, sourceLabel, ai, busy, error
   return (
     <div className="space-y-6">
       <div className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-        {rows.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 border-b border-border py-2.5">
+        {rows.map(([k, v], i) => (
+          <div
+            key={k}
+            className="fade-up flex justify-between gap-4 border-b border-border py-2.5"
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
             <span className="text-muted">{k}</span>
             <span className="truncate font-semibold">{v}</span>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <AiBadge ai={ai} />
-        <span className="flex items-center gap-2 text-xs text-muted"><Cpu className="h-3.5 w-3.5" /> Runs on this computer, no data leaves it</span>
-      </div>
+      <p className="flex items-center gap-2 text-xs text-muted"><Cpu className="h-3.5 w-3.5" /> Runs on this computer, no data leaves it</p>
 
       {busy ? (
-        <div className="flex items-center gap-4 rounded-2xl bg-primary/10 px-5 py-4">
+        <div className="fade-up flex items-center gap-4 rounded-2xl bg-primary/10 px-5 py-4">
           <Loader2 className="h-5 w-5 shrink-0 animate-spin text-accent" />
           <div>
             <p className="font-semibold">Writing your presentation with {ai?.model ?? "the local model"}…</p>
@@ -78,8 +54,8 @@ export default function ReviewStep({ cfg, template, sourceLabel, ai, busy, error
           </div>
         </div>
       ) : (
-        <Button size="lg" className="w-full" onClick={onGenerate}>
-          <Sparkles className="h-5 w-5" /> Generate presentation
+        <Button size="lg" className="group w-full transition hover:scale-[1.01] active:scale-[0.99]" onClick={onGenerate}>
+          <Sparkles className="h-5 w-5 transition group-hover:rotate-12 group-hover:scale-110" /> Generate presentation
         </Button>
       )}
 

@@ -11,7 +11,7 @@ import { Card } from "@/components/ui";
 import { SAMPLE_TEMPLATE } from "@/lib/samples";
 import SourceStep, { ACCEPT, type SourceTab } from "@/components/create/SourceStep";
 import ConfigStep, { type Settings } from "@/components/create/ConfigStep";
-import ReviewStep, { AiBadge } from "@/components/create/ReviewStep";
+import ReviewStep from "@/components/create/ReviewStep";
 import SidePanels from "@/components/create/SidePanels";
 import PopularTemplates from "@/components/create/PopularTemplates";
 
@@ -182,11 +182,26 @@ export default function CreatePage() {
           </p>
           <h1 className="mt-4 text-4xl leading-tight md:text-5xl">
             Create in{" "}
-            <span className="bg-gradient-to-r from-primary to-accent bg-clip-text font-serif italic text-transparent">three</span>{" "}
+            <span
+              className="bg-gradient-to-r from-primary via-accent to-rose bg-clip-text font-serif italic text-transparent"
+              style={{ backgroundSize: "200% 200%", animation: "gradShift 6s ease-in-out infinite" }}
+            >
+              three
+            </span>{" "}
             steps
           </h1>
           <p className="mt-3 max-w-md text-muted">Turn your ideas into stunning presentations with AI</p>
-          <div className="mt-5"><AiBadge ai={ai} /></div>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {["Pick a source", "Tune the look", "Generate"].map((t, i) => (
+              <span
+                key={t}
+                className="fade-up rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-semibold text-muted transition hover:-translate-y-0.5 hover:border-primary hover:text-text"
+                style={{ animationDelay: `${300 + i * 120}ms` }}
+              >
+                {i + 1}. {t}
+              </span>
+            ))}
+          </div>
         </div>
 
         {/* Illustration : cartes empilées */}
@@ -212,20 +227,30 @@ export default function CreatePage() {
                   type="button"
                   onClick={() => i < step && setStep(i)}
                   disabled={i > step}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
+                  className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all duration-300 ${
                     i <= step ? "bg-brand text-ink" : "bg-surface-2 text-muted"
-                  }`}
+                  } ${i === step ? "scale-110 shadow-lift" : ""} ${i < step ? "cursor-pointer hover:scale-105" : ""}`}
                   aria-label={`Step ${i + 1}: ${label}`}
                 >
-                  {i < step ? <Check className="h-4 w-4" /> : i + 1}
+                  {i === step && (
+                    <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-primary/40" />
+                  )}
+                  <span className="relative">{i < step ? <Check className="h-4 w-4" /> : i + 1}</span>
                 </button>
-                <span className={`hidden text-sm font-semibold sm:block ${i <= step ? "text-text" : "text-muted"}`}>{label}</span>
-                {i < STEPS.length - 1 && <span className="h-px flex-1 bg-border" />}
+                <span className={`hidden text-sm font-semibold transition-colors sm:block ${i <= step ? "text-text" : "text-muted"}`}>{label}</span>
+                {i < STEPS.length - 1 && (
+                  <span className="relative h-px flex-1 overflow-hidden bg-border">
+                    <span
+                      className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary to-accent transition-all duration-500 ease-out"
+                      style={{ width: i < step ? "100%" : "0%" }}
+                    />
+                  </span>
+                )}
               </li>
             ))}
           </ol>
 
-          <Card className="space-y-6">
+          <Card key={step} className="fade-up space-y-6">
             {step === 0 && (
               <SourceStep
                 tab={tab}
