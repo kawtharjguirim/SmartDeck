@@ -200,7 +200,7 @@ export default function AssistantPanel({ deck, slide, onApply }: Props) {
               </button>
             </div>
             <p className="text-[11px] leading-snug text-muted">
-              Enter sends a message to the coach. The button above rewrites the current slide.
+              Enter: send · Button: rewrite slide
             </p>
           </form>
         </section>

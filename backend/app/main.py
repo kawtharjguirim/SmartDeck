@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
 from .db import init_db
-from .routes import ai, assistant, auth, catalog, dashboard, decks, me
+from .routes import ai, assistant, auth, catalog, dashboard, decks, me, sharing
 from .seed import seed_demo
 
 
@@ -27,5 +27,5 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
 )
-for router in (auth.router, me.router, decks.router, dashboard.router, ai.router, assistant.router, catalog.router):
+for router in (auth.router, me.router, decks.router, sharing.router, dashboard.router, ai.router, assistant.router, catalog.router):
     app.include_router(router, prefix="/api")
