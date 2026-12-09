@@ -33,6 +33,17 @@ function Decor({ tpl }: { tpl: Template }) {
     return <span className="absolute right-0 top-0 h-[28%] w-[22%]" style={{ background: tpl.ac, clipPath: "polygon(100% 0, 0 0, 100% 100%)" }} />;
   if (tpl.deco === "frame")
     return <span className="absolute inset-[3%] border" style={{ borderColor: tpl.ac, opacity: 0.5 }} />;
+  if (tpl.deco === "dots")
+    return (
+      <span
+        className="absolute inset-0 opacity-[0.12]"
+        style={{ backgroundImage: `radial-gradient(${tpl.ac} 1.2px, transparent 1.4px)`, backgroundSize: "5% 7%" }}
+      />
+    );
+  if (tpl.deco === "stripe")
+    return (
+      <span className="absolute inset-x-0 top-0 h-[1.4%]" style={{ background: `linear-gradient(90deg, ${tpl.ac}, ${tpl.ac2})` }} />
+    );
   if (tpl.deco === "grid")
     return (
       <span
