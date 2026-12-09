@@ -4,7 +4,6 @@ import { ArrowLeft, Cpu, Loader2, Sparkles, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { AiStatus, Template } from "@/lib/types";
 import { LANGS, type Settings } from "./ConfigStep";
-import CollaborateSection, { type CollabState } from "./CollaborateSection";
 
 interface Props {
   cfg: Settings;
@@ -13,8 +12,6 @@ interface Props {
   ai: AiStatus | null;
   busy: boolean;
   error: string;
-  collab: CollabState;
-  onCollab: (next: CollabState) => void;
   onBack: () => void;
   onGenerate: () => void;
 }
@@ -44,7 +41,7 @@ export function AiBadge({ ai }: { ai: AiStatus | null }) {
   );
 }
 
-export default function ReviewStep({ cfg, template, sourceLabel, ai, busy, error, collab, onCollab, onBack, onGenerate }: Props) {
+export default function ReviewStep({ cfg, template, sourceLabel, ai, busy, error, onBack, onGenerate }: Props) {
   const rows: [string, string][] = [
     ["Title", cfg.title.trim() || "Proposed by the model"],
     ["Template", template?.name ?? cfg.template],
@@ -71,8 +68,6 @@ export default function ReviewStep({ cfg, template, sourceLabel, ai, busy, error
         <AiBadge ai={ai} />
         <span className="flex items-center gap-2 text-xs text-muted"><Cpu className="h-3.5 w-3.5" /> Runs on this computer, no data leaves it</span>
       </div>
-
-      {!busy && <CollaborateSection value={collab} onChange={onCollab} />}
 
       {busy ? (
         <div className="flex items-center gap-4 rounded-2xl bg-primary/10 px-5 py-4">

@@ -12,7 +12,6 @@ import { SAMPLE_TEMPLATE } from "@/lib/samples";
 import SourceStep, { ACCEPT, type SourceTab } from "@/components/create/SourceStep";
 import ConfigStep, { type Settings } from "@/components/create/ConfigStep";
 import ReviewStep, { AiBadge } from "@/components/create/ReviewStep";
-import { EMPTY_COLLAB, type CollabState } from "@/components/create/CollaborateSection";
 import SidePanels from "@/components/create/SidePanels";
 import PopularTemplates from "@/components/create/PopularTemplates";
 
@@ -46,7 +45,6 @@ export default function CreatePage() {
     title: "", lang: "en", template: "corporate", slides: 10, style: "Professional",
     audience: "Executives", objective: "Inform", notes: true, charts: true,
   });
-  const [collab, setCollab] = useState<CollabState>(EMPTY_COLLAB);
   const [busy, setBusy] = useState(false);
   const [blankBusy, setBlankBusy] = useState(false);
   const [error, setError] = useState("");
@@ -132,35 +130,6 @@ export default function CreatePage() {
     return parts.join("\n\n").slice(0, TEXT_LIMIT);
   };
 
-  // Applique les invitations et le lien de partage choisis à l'étape Generate.
-  const applySharing = async (deckId: string) => {
-    let invited = 0;
-    for (const invite of collab.invites) {
-      try {
-        await api(`/decks/${deckId}/members`, { method: "POST", json: { email: invite.email, role: invite.role } });
-        invited += 1;
-      } catch (e) {
-        toast(`${invite.email}: ${e instanceof Error ? e.message : "invitation failed"}`, "error");
-      }
-    }
-    if (invited > 0) toast(`Invited ${invited} collaborator${invited > 1 ? "s" : ""}`);
-
-    if (collab.shareLink) {
-      try {
-        const { token } = await api<{ token: string }>(`/decks/${deckId}/link`, { method: "POST" });
-        const url = `${window.location.origin}/shared/${token}`;
-        try {
-          await navigator.clipboard.writeText(url);
-          toast("Share link copied to the clipboard");
-        } catch {
-          toast(`Share link: ${url}`);
-        }
-      } catch (e) {
-        toast(e instanceof Error ? e.message : "Could not create the share link", "error");
-      }
-    }
-  };
-
   const generate = async () => {
     setError("");
     setBusy(true);
@@ -179,7 +148,6 @@ export default function CreatePage() {
       } else {
         toast("Ollama unavailable, generated with the template engine", "error");
       }
-      await applySharing(deck.id);
       router.push(`/editor/${deck.id}`);
     } catch (e) {
       setBusy(false);
@@ -297,8 +265,6 @@ export default function CreatePage() {
                 ai={ai}
                 busy={busy}
                 error={error}
-                collab={collab}
-                onCollab={setCollab}
                 onBack={() => setStep(1)}
                 onGenerate={generate}
               />
