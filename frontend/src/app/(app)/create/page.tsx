@@ -106,6 +106,8 @@ export default function CreatePage() {
         const res = await api<{ files: SourceFileResult[]; text: string }>("/ai/extract", { method: "POST", body: form });
         setFiles((current) => [...current, ...res.files]);
         setTexts((current) => ({ ...current, [file.name]: res.text }));
+        const failed = res.files.find((item) => item.error);
+        if (failed?.error) toast(failed.error, "error");
       } catch (e) {
         toast(e instanceof Error ? e.message : "Upload failed", "error");
       }

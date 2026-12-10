@@ -122,6 +122,21 @@ def test_extract_text_document(client):
     assert "Solaire en Tunisie" in body["text"]
 
 
+def test_extract_image_visual_description(client, monkeypatch):
+    headers = _signup(client)
+    png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDAT"
+        b"\x08\xd7c\xf8\xcf\xc0\xf0\x1f\x00\x05\x00\x01"
+        b"\xff\x91\x9a\x9d\x01\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    monkeypatch.setattr(llm, "describe_image", lambda data: "Photo of a red sunset over the sea")
+    files = [("files", ("photo.png", png, "image/png"))]
+    body = client.post("/api/ai/extract", headers=headers, files=files).json()
+    assert body["files"][0]["error"] is None
+    assert "Visual description: Photo of a red sunset over the sea" in body["text"]
+
+
 def test_extract_rejects_unsupported_and_oversized(client, monkeypatch):
     headers = _signup(client)
     monkeypatch.setattr(config, "MAX_UPLOAD_BYTES", 10)

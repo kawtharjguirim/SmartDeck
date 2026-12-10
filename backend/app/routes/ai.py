@@ -46,5 +46,17 @@ async def extract(files: list[UploadFile] = File(...), user=Depends(current_user
             clipped = text[:room]
             total += len(clipped)
             parts.append(f"# {name}\n{clipped}")
-        results.append({"name": name, "chars": len(text), "error": None if text else "No text or visual content found"})
+        if text:
+            result_error = None
+        elif sources.is_image(name):
+            ai_status = llm.status()
+            if not ai_status["reachable"]:
+                result_error = "Image analysis unavailable: Ollama is not running"
+            elif not ai_status["vision_installed"]:
+                result_error = f"Image analysis unavailable: Ollama vision model {config.OLLAMA_VISION_MODEL} is not installed"
+            else:
+                result_error = "No text or visual content could be read from the image"
+        else:
+            result_error = "No text or visual content found"
+        results.append({"name": name, "chars": len(text), "error": result_error})
     return {"files": results, "text": "\n\n".join(parts)[:MAX_SOURCE_TEXT]}
