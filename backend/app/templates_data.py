@@ -48,7 +48,7 @@ TEMPLATES = [
      "desc": "Quiet grid and graphite palette for finance, metrics and quarterly reports."},
     {"id": "brand", "name": "SmartDeck Brand", "cat": "Professional", "bg": "#FFFAFA", "solid": "FFFAFA",
      "fg": "#151936", "mu": "#696778", "ac": "#F87978", "ac2": "#FFAB72", "font": "jakarta", "deco": "blobs",
-     "desc": "The SmartDeck look: peach, coral and purple on a soft white base."},
+     "desc": "The SmartDeck look: peach and coral on a soft white base, with a touch of purple."},
 ]
 
 

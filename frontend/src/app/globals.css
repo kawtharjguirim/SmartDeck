@@ -17,9 +17,9 @@
   --muted: 105 103 120;       /* #696778 */
   --border: 233 229 232;      /* #E9E5E8 */
 
-  /* Marque SmartDeck : peach, coral, pink, purple, navy */
+  /* Marque SmartDeck : peach et coral en couleur principale, violet en touche d'accent */
   --primary: 255 171 114;     /* #FFAB72 : remplissages, anneaux de focus */
-  --accent: 122 91 208;       /* #7A5BD0 : texte et liens sur fond clair (purple foncé, AA) */
+  --accent: 194 86 30;        /* #C2561E : texte et liens sur fond clair (orange foncé, AA) */
   --peach: 255 171 114;       /* #FFAB72 */
   --rose: 245 185 207;        /* #F5B9CF */
   --mauve: 168 138 239;       /* #A88AEF */
@@ -33,10 +33,10 @@
   --warn: 242 163 107;
 
   /* Dégradés */
-  --grad: linear-gradient(120deg, #FFAB72 0%, #F5B9CF 50%, #A88AEF 100%);
+  --grad: linear-gradient(120deg, #FFAB72 0%, #F87978 60%, #F5B9CF 100%);
   --grad-btn: linear-gradient(120deg, #FFAB72 0%, #F87978 100%);
   /* Texte en dégradé : plus foncé sur fond clair (≥ 3:1 pour le grand texte) */
-  --grad-text: linear-gradient(120deg, #D9644F 0%, #C2578F 55%, #7A5BD0 100%);
+  --grad-text: linear-gradient(120deg, #C2561E 0%, #D9504F 60%, #C2578F 100%);
 
   /* Typographie */
   --display: "Plus Jakarta Sans", "Inter", sans-serif;
