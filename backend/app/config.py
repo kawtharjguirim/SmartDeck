@@ -19,6 +19,9 @@ def load_dotenv(path: Path) -> None:
 
 load_dotenv(BASE_DIR / ".env")
 DB_PATH = os.environ.get("SMARTDECK_DB", str(BASE_DIR / "data" / "smartdeck.db"))
+# PostgreSQL (ex. Neon) : postgresql://user:motdepasse@hote/base?sslmode=require. Vide = SQLite (DB_PATH).
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+DB_POOL_SIZE = int(os.environ.get("SMARTDECK_DB_POOL", "5"))
 CORS_ORIGINS = [o.strip() for o in os.environ.get("SMARTDECK_CORS", "http://localhost:3000").split(",") if o.strip()]
 SEED_DEMO = os.environ.get("SMARTDECK_SEED_DEMO", "1") == "1"
 SESSION_TTL_SECONDS = 30 * 24 * 3600      # « Se souvenir de moi »
@@ -41,6 +44,14 @@ OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")                 # réd
 OLLAMA_VISION_MODEL = os.environ.get("OLLAMA_VISION_MODEL", "qwen3-vl:8b")  # analyse des images et graphiques
 OLLAMA_EMBED_MODEL = os.environ.get("OLLAMA_EMBED_MODEL", "bge-m3")        # recherche sémantique (RAG)
 OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "600"))  # le premier chargement d'un modèle 8B peut dépasser 4 min sur CPU
+# Fournisseur hébergé compatible OpenAI (ex. Groq, offre gratuite), utilisé à la place d'Ollama si LLM_API_KEY est défini.
+# Indispensable en production : Ollama et ses modèles 8B ne tiennent pas dans l'offre gratuite de Render.
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "").strip()
+LLM_API_BASE = os.environ.get("LLM_API_BASE", "https://api.groq.com/openai/v1").rstrip("/")
+LLM_MODEL = os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile")
+LLM_VISION_MODEL = os.environ.get("LLM_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
+LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "120"))
+HOSTED_LLM = bool(LLM_API_KEY)
 OCR_LANG = os.environ.get("SMARTDECK_OCR_LANG", "fr")  # langue PaddleOCR (en, fr, ar…)
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 

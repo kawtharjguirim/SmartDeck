@@ -1,4 +1,14 @@
-"""Base SQLite : schéma et connexions. Un fichier, aucun serveur à installer."""
+"""Base de données : SQLite en local, PostgreSQL (Neon) en production.
+
+- Sans DATABASE_URL : un fichier SQLite, aucun serveur à installer (comportement d'origine).
+- Avec DATABASE_URL (postgresql://...) : PostgreSQL via psycopg 3 et un pool de connexions.
+
+Les routes écrivent du SQL SQLite (paramètres « ? », accès row["col"] et row[0]).
+En mode PostgreSQL, la connexion renvoyée par connect() adapte ce SQL à la volée
+(« ? » -> « %s », LIKE -> ILIKE pour garder la recherche insensible à la casse) et
+expose les mêmes méthodes (execute, commit, close) ainsi que des lignes au même format.
+"""
+import re
 import sqlite3
 from pathlib import Path
 
@@ -90,15 +100,153 @@ MIGRATIONS = [
     ("users", "stripe_subscription_id", "TEXT"),
 ]
 
+# Ordre d'insertion qui respecte les clés étrangères (utilisé par le script de migration).
+TABLES = ["users", "sessions", "decks", "notifications", "oauth_states", "oauth_tickets",
+          "export_events", "deck_members", "deck_links"]
 
-def connect() -> sqlite3.Connection:
+IS_POSTGRES = config.DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+if IS_POSTGRES:
+    import psycopg
+
+    IntegrityError: tuple = (sqlite3.IntegrityError, psycopg.IntegrityError)
+else:
+    IntegrityError = (sqlite3.IntegrityError,)
+
+
+# --------------------------------------------------------------------------- SQLite
+
+def _connect_sqlite() -> sqlite3.Connection:
     conn = sqlite3.connect(config.DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
+# ----------------------------------------------------------------------- PostgreSQL
+
+def pg_schema() -> str:
+    # Horodatages en secondes : BIGINT évite tout débordement (INTEGER PostgreSQL = 32 bits).
+    return SCHEMA.replace(" INTEGER", " BIGINT")
+
+
+class Row(tuple):
+    """Ligne compatible avec sqlite3.Row : row[0], row["col"], row.keys()."""
+
+    def __new__(cls, names, values):
+        row = super().__new__(cls, values)
+        row._names = names
+        return row
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            try:
+                return tuple.__getitem__(self, self._names.index(key))
+            except ValueError:
+                raise IndexError(f"No column named {key}") from None
+        return tuple.__getitem__(self, key)
+
+    def keys(self):
+        return list(self._names)
+
+
+def _row_factory(cursor):
+    names = [d.name for d in cursor.description] if cursor.description else []
+    return lambda values: Row(names, values)
+
+
+_PARAM = re.compile(r"\?")
+_LIKE = re.compile(r"\bLIKE\b", re.IGNORECASE)
+
+
+def translate(sql: str) -> str:
+    """SQL SQLite -> PostgreSQL pour les requêtes de l'application."""
+    sql = sql.replace("%", "%%")          # % littéral (les motifs LIKE passent en paramètres)
+    sql = _PARAM.sub("%s", sql)
+    return _LIKE.sub("ILIKE", sql)        # LIKE SQLite ignore la casse ASCII ; ILIKE garde ce comportement
+
+
+_pool = None
+
+
+def _get_pool():
+    global _pool
+    if _pool is None:
+        from psycopg_pool import ConnectionPool
+
+        _pool = ConnectionPool(
+            config.DATABASE_URL,
+            min_size=1,
+            max_size=config.DB_POOL_SIZE,
+            # prepare_threshold=None : pas de requêtes préparées côté serveur (compatible avec le pooler Neon).
+            kwargs={"row_factory": _row_factory, "autocommit": False, "prepare_threshold": None},
+            check=ConnectionPool.check_connection,  # Neon ferme les connexions inactives
+            open=True,
+        )
+    return _pool
+
+
+class PgConnection:
+    """Connexion du pool avec l'interface utilisée par l'application (execute / commit / close)."""
+
+    def __init__(self):
+        self._pool = _get_pool()
+        self._conn = self._pool.getconn()
+
+    def execute(self, sql: str, params=()):
+        statement = translate(sql)
+        # SQLite enregistre True/False comme 1/0 dans les colonnes INTEGER : même conversion ici.
+        params = tuple(int(p) if isinstance(p, bool) else p for p in params)
+        if not statement.lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE")):
+            return self._conn.execute(statement, params)
+        # Point de sauvegarde : une violation de contrainte (e-mail déjà pris…) annule seulement
+        # cette instruction, comme SQLite, au lieu d'invalider toute la transaction.
+        self._conn.execute("SAVEPOINT stmt")
+        try:
+            cur = self._conn.execute(statement, params)
+        except psycopg.Error:
+            self._conn.execute("ROLLBACK TO SAVEPOINT stmt")
+            raise
+        self._conn.execute("RELEASE SAVEPOINT stmt")
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        if self._conn is None:
+            return
+        try:
+            self._conn.rollback()  # rien d'implicite ne reste ouvert dans le pool
+        finally:
+            self._pool.putconn(self._conn)
+            self._conn = None
+
+
+# --------------------------------------------------------------------------- commun
+
+def connect():
+    return PgConnection() if IS_POSTGRES else _connect_sqlite()
+
+
 def init_db() -> None:
+    if IS_POSTGRES:
+        conn = connect()
+        try:
+            raw = conn._conn
+            for statement in filter(str.strip, pg_schema().split(";")):
+                raw.execute(statement)
+            for table, column, definition in MIGRATIONS:
+                definition = definition.replace("INTEGER", "BIGINT")
+                raw.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {definition}")
+            conn.commit()
+        finally:
+            conn.close()
+        return
+
     Path(config.DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     conn = connect()
     try:

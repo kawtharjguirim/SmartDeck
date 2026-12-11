@@ -30,6 +30,8 @@ def chunk(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> li
 
 
 def embed(texts: list[str]) -> list[list[float]]:
+    if config.HOSTED_LLM:
+        raise EmbedError("No embedding model with the hosted provider")  # l'appelant tronque la source
     try:
         res = httpx.post(
             f"{config.OLLAMA_URL}/api/embed",

@@ -45,6 +45,11 @@ class LLMError(Exception):
 
 def status() -> dict:
     """État d'Ollama : joignable, et présence des trois modèles du moteur (rédaction, vision, embeddings)."""
+    if config.LLM_ENABLED and config.HOSTED_LLM:
+        # Fournisseur hébergé : pas de modèle d'embeddings, la source longue est simplement tronquée.
+        return {"enabled": True, "model": config.LLM_MODEL, "vision_model": config.LLM_VISION_MODEL,
+                "embed_model": "", "reachable": True, "installed": True, "vision_installed": True,
+                "embed_installed": False, "models": [config.LLM_MODEL, config.LLM_VISION_MODEL]}
     base = {
         "enabled": config.LLM_ENABLED,
         "model": config.OLLAMA_MODEL,
@@ -107,6 +112,8 @@ def build_messages(cfg: dict, source_text: str) -> list[dict]:
 def _chat(messages: list[dict], model: str | None = None, json_mode: bool = True,
           options: dict | None = None) -> str:
     """Appel /api/chat. Le mode réflexion de Qwen3 est désactivé : on veut la réponse directement."""
+    if config.HOSTED_LLM:
+        return _chat_hosted(messages, model, json_mode, options)
     payload = {
         "model": model or config.OLLAMA_MODEL,
         "messages": messages,
@@ -126,6 +133,37 @@ def _chat(messages: list[dict], model: str | None = None, json_mode: bool = True
         return res.json()["message"]["content"]
     except (ValueError, KeyError, TypeError) as exc:
         raise LLMError("Unexpected response from Ollama") from exc
+
+
+def _chat_hosted(messages: list[dict], model: str | None, json_mode: bool, options: dict | None) -> str:
+    """Même appel que _chat, vers une API compatible OpenAI (/chat/completions)."""
+    vision = model == config.OLLAMA_VISION_MODEL
+    converted = []
+    for m in messages:
+        if m.get("images"):  # format Ollama -> parties de contenu OpenAI
+            parts = [{"type": "text", "text": m["content"]}]
+            parts += [{"type": "image_url", "image_url": {"url": f"data:image/png;base64,{img}"}} for img in m["images"]]
+            converted.append({"role": m["role"], "content": parts})
+        else:
+            converted.append({"role": m["role"], "content": m["content"]})
+    payload = {
+        "model": config.LLM_VISION_MODEL if vision else config.LLM_MODEL,
+        "messages": converted,
+        "temperature": (options or {}).get("temperature", 0.4),
+    }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    try:
+        res = httpx.post(f"{config.LLM_API_BASE}/chat/completions", json=payload, timeout=config.LLM_TIMEOUT,
+                         headers={"Authorization": f"Bearer {config.LLM_API_KEY}"})
+    except httpx.HTTPError as exc:
+        raise LLMError("The AI provider is not reachable") from exc
+    if res.status_code != 200:
+        raise LLMError(f"The AI provider returned HTTP {res.status_code}")
+    try:
+        return res.json()["choices"][0]["message"]["content"]
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise LLMError("Unexpected response from the AI provider") from exc
 
 
 def _text(value, limit: int = 200) -> str:

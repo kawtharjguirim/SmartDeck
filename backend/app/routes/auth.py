@@ -1,12 +1,12 @@
 """Authentification : inscription, connexion, Google (réel si configuré, sinon démonstration), mot de passe oublié, déconnexion."""
 import secrets
-import sqlite3
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from .. import config, google_oauth
+from ..db import IntegrityError
 from ..deps import bearer_token, get_db, now
 from ..schemas import Forgot, GoogleLogin, GoogleTicket, Login, SignUp
 from ..security import hash_password, new_token, verify_password
@@ -83,7 +83,7 @@ def _google_user_id(db, email: str, name: str) -> str:
             "INSERT INTO users(id, name, email, provider, google_email, created_at) VALUES(?,?,?,?,?,?)",
             (user_id, name, email, "google", email, now()),
         )
-    except sqlite3.IntegrityError:  # adresse créée entre-temps par une autre requête
+    except IntegrityError:  # adresse créée entre-temps par une autre requête
         return db.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()["id"]
     return user_id
 

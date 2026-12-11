@@ -5,6 +5,9 @@ python-pptx>=1.0
 httpx>=0.27
 python-multipart>=0.0.9
 pypdf>=5
+# PostgreSQL (production, Neon). Sans DATABASE_URL, SQLite reste utilisé.
+psycopg[binary]>=3.2
+psycopg-pool>=3.2
 # Extraction des documents : Docling (PDF) et PaddleOCR (images). Installation lourde, voir README.
 docling>=2
 paddlepaddle>=3.0

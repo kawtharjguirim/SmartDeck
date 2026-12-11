@@ -1,9 +1,9 @@
 """Compte courant : profil, mot de passe, Google, paramètres et notifications."""
 import json
-import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from ..db import IntegrityError
 from ..deps import current_user, get_db
 from ..schemas import GoogleConnect, PasswordChange, ProfileUpdate, SettingsUpdate
 from ..security import hash_password, verify_password
@@ -27,7 +27,7 @@ def update_me(body: ProfileUpdate, user=Depends(current_user), db=Depends(get_db
         assignments = ", ".join(f"{key} = ?" for key in changes)
         try:
             db.execute(f"UPDATE users SET {assignments} WHERE id = ?", (*changes.values(), user["id"]))
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             raise HTTPException(409, "This email is already used by another account")
         db.commit()
     row = db.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()

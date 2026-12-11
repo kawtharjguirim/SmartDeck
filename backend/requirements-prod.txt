@@ -1,0 +1,12 @@
+# Dépendances de production (Render, offre gratuite : 512 Mo de RAM).
+# Docling et PaddleOCR (plusieurs Go, PyTorch) sont exclus : l'extraction PDF utilise pypdf
+# (repli déjà prévu dans app/sources.py) et les images sont décrites par le modèle de vision hébergé.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32
+pydantic>=2
+python-pptx>=1.0
+httpx>=0.27
+python-multipart>=0.0.9
+pypdf>=5
+psycopg[binary]>=3.2
+psycopg-pool>=3.2

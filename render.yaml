@@ -1,0 +1,23 @@
+# Blueprint Render : backend FastAPI (Docker, offre gratuite).
+# Les valeurs marquées sync: false sont saisies dans le tableau de bord Render, jamais dans le dépôt.
+services:
+  - type: web
+    name: smartdeck-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL          # chaîne de connexion Neon
+        sync: false
+      - key: SMARTDECK_CORS        # URL Vercel du frontend, ex. https://smartdeck.vercel.app
+        sync: false
+      - key: SMARTDECK_FRONTEND_URL
+        sync: false
+      - key: LLM_API_KEY           # clé Groq (génération IA)
+        sync: false
+      - key: SMARTDECK_SEED_DEMO
+        value: "1"
+      - key: SMARTDECK_DB_POOL
+        value: "5"

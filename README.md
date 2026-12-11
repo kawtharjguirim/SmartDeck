@@ -114,3 +114,31 @@ Toutes les routes sauf `auth/*`, `health` et `templates` exigent l'en-tête `Aut
 - **Export PDF** : nécessite LibreOffice installé sur la machine.
 - **Jeton de session** : stocké dans le navigateur (localStorage si « Se souvenir de moi », sessionStorage sinon). En production, préférer un cookie `HttpOnly`.
 - **SQLite** : parfait en local et pour un petit déploiement mono-instance ; pour plusieurs instances, migrer vers PostgreSQL.
+
+## Déploiement en production (offres gratuites)
+
+| Partie | Hébergeur | Configuration |
+|---|---|---|
+| Frontend Next.js | Vercel | Root Directory `frontend`, variable `NEXT_PUBLIC_API_URL=https://<service>.onrender.com/api` |
+| Backend FastAPI | Render (Docker) | `render.yaml` + `backend/Dockerfile` (LibreOffice inclus pour l'export PDF) |
+| Base de données | Neon (PostgreSQL) | variable `DATABASE_URL` sur Render |
+
+Variables du backend sur Render (saisies dans le tableau de bord, jamais dans le dépôt) :
+
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL` | chaîne de connexion Neon (`postgresql://…?sslmode=require`). Absente : SQLite |
+| `SMARTDECK_CORS`, `SMARTDECK_FRONTEND_URL` | URL publique Vercel |
+| `LLM_API_KEY` | clé d'une API compatible OpenAI (Groq par défaut) pour la génération IA ; `LLM_API_BASE`, `LLM_MODEL`, `LLM_VISION_MODEL` facultatifs. Sans clé : Ollama, puis générateur déterministe |
+
+Migrer une base SQLite existante vers PostgreSQL (relançable sans doublons) :
+
+```powershell
+cd backend
+$env:DATABASE_URL = "postgresql://..."
+python scripts/migrate_sqlite_to_postgres.py data/smartdeck.db
+```
+
+En production, Docling et PaddleOCR ne sont pas installés (trop lourds pour 512 Mo) : les PDF sont lus avec pypdf
+et les images sont décrites par le modèle de vision. Le service gratuit Render se met en veille après 15 min
+d'inactivité : la première requête suivante peut prendre environ une minute.
