@@ -2,7 +2,7 @@
 # Les valeurs marquées sync: false sont saisies dans le tableau de bord Render, jamais dans le dépôt.
 services:
   - type: web
-    name: smartdeck-api
+    name: smartdeck-api-tn
     runtime: docker
     plan: free
     rootDir: backend
