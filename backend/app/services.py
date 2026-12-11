@@ -1,10 +1,13 @@
 """Logique partagée : mise en forme des utilisateurs et des présentations, notifications."""
 import json
+import logging
 import uuid
 
 from . import config, llm
 from .deps import now
 from .content import generate_deck, LANGS
+
+log = logging.getLogger("smartdeck")
 
 DEFAULT_SETTINGS = {
     "defLang": "en", "defTpl": "corporate", "defSlides": 12,
@@ -65,7 +68,9 @@ def generate_with_engine(cfg: dict) -> tuple[list, str]:
 
     Renvoie les slides et le moteur utilisé (« ollama:<modèle> » ou « template »).
     """
+    engine = f"api:{config.LLM_MODEL}" if config.HOSTED_LLM else f"ollama:{config.OLLAMA_MODEL}"
     try:
-        return llm.generate_slides(cfg, cfg.get("text") or ""), f"ollama:{config.OLLAMA_MODEL}"
-    except llm.LLMError:
+        return llm.generate_slides(cfg, cfg.get("text") or ""), engine
+    except llm.LLMError as exc:
+        log.warning("AI generation failed, using the template engine: %s", exc)
         return generate_deck(cfg), "template"

@@ -46,10 +46,19 @@ class LLMError(Exception):
 def status() -> dict:
     """État d'Ollama : joignable, et présence des trois modèles du moteur (rédaction, vision, embeddings)."""
     if config.LLM_ENABLED and config.HOSTED_LLM:
-        # Fournisseur hébergé : pas de modèle d'embeddings, la source longue est simplement tronquée.
-        return {"enabled": True, "model": config.LLM_MODEL, "vision_model": config.LLM_VISION_MODEL,
-                "embed_model": "", "reachable": True, "installed": True, "vision_installed": True,
-                "embed_installed": False, "models": [config.LLM_MODEL, config.LLM_VISION_MODEL]}
+        # Fournisseur hébergé : on vérifie que les modèles configurés existent encore chez lui.
+        # Pas de modèle d'embeddings : la source longue est simplement tronquée.
+        hosted = {"enabled": True, "model": config.LLM_MODEL, "vision_model": config.LLM_VISION_MODEL,
+                  "embed_model": "", "embed_installed": False}
+        try:
+            res = httpx.get(f"{config.LLM_API_BASE}/models", timeout=5.0,
+                            headers={"Authorization": f"Bearer {config.LLM_API_KEY}"})
+            res.raise_for_status()
+            models = sorted(m.get("id", "") for m in res.json().get("data", []))
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return {**hosted, "reachable": False, "installed": False, "vision_installed": False, "models": []}
+        return {**hosted, "reachable": True, "installed": config.LLM_MODEL in models,
+                "vision_installed": config.LLM_VISION_MODEL in models, "models": models}
     base = {
         "enabled": config.LLM_ENABLED,
         "model": config.OLLAMA_MODEL,
@@ -159,7 +168,11 @@ def _chat_hosted(messages: list[dict], model: str | None, json_mode: bool, optio
     except httpx.HTTPError as exc:
         raise LLMError("The AI provider is not reachable") from exc
     if res.status_code != 200:
-        raise LLMError(f"The AI provider returned HTTP {res.status_code}")
+        try:  # message d'erreur du fournisseur (jamais la clé), visible dans les journaux Render
+            detail = str(res.json().get("error", {}).get("message", ""))[:200]
+        except (ValueError, AttributeError):
+            detail = ""
+        raise LLMError(f"The AI provider returned HTTP {res.status_code}" + (f": {detail}" if detail else ""))
     try:
         return res.json()["choices"][0]["message"]["content"]
     except (ValueError, KeyError, IndexError, TypeError) as exc:

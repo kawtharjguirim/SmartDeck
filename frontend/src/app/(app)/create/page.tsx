@@ -143,8 +143,8 @@ export default function CreatePage() {
           text: buildText(),
         },
       });
-      if (deck.engine?.startsWith("ollama")) {
-        toast(`Written by the local model ${deck.engine.replace("ollama:", "")}`);
+      if (deck.engine && deck.engine !== "template") {
+        toast(`Written by the ${deck.engine.startsWith("ollama") ? "local " : ""}model ${deck.engine.replace(/^(ollama|api):/, "")}`);
       } else {
         toast("Ollama unavailable, generated with the template engine", "error");
       }

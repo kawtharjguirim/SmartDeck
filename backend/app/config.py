@@ -48,7 +48,7 @@ OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "600"))  # le premier ch
 # Indispensable en production : Ollama et ses modèles 8B ne tiennent pas dans l'offre gratuite de Render.
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "").strip()
 LLM_API_BASE = os.environ.get("LLM_API_BASE", "https://api.groq.com/openai/v1").rstrip("/")
-LLM_MODEL = os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile")
+LLM_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 LLM_VISION_MODEL = os.environ.get("LLM_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "120"))
 HOSTED_LLM = bool(LLM_API_KEY)
