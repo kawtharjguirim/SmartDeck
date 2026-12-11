@@ -19,7 +19,7 @@ def auth(token):
 def test_health_and_templates(client):
     assert client.get("/api/health").json() == {"status": "ok"}
     templates = client.get("/api/templates").json()
-    assert len(templates) == 14
+    assert len(templates) == 15
     assert {t["id"] for t in templates} >= {"corporate", "sunset"}
 
 
