@@ -1,116 +1,120 @@
-# SmartDeck AI
+# =============================================================================
+# SmartDeck AI - 
+# =============================================================================
+# How to use:
+#   1. Copy this file to ".env" in the backend folder (backend/.env).
+#   2. Replace every placeholder (the text in angle brackets) with your own value.
+#   3. Never commit the real .env file, and never paste its secrets in chat.
+#
+# How it is read (backend/app/config.py):
+#   - Lines are read as KEY=VALUE. Lines starting with "#" are ignored.
+#   - Surrounding single or double quotes are removed.
+#   - A variable already set in your terminal wins over this file.
+#   - Variables not set here fall back to the default shown in the comment.
+# =============================================================================
 
-Application de génération de présentations par IA, en deux parties :
 
-- `frontend/` : interface **Next.js 14 (App Router) + TypeScript + Tailwind CSS + lucide-react**
-- `backend/` : API **FastAPI + SQLite** (fichier unique, aucun serveur de base à installer)
+# -----------------------------------------------------------------------------
+# 1. Database and general behaviour
+# -----------------------------------------------------------------------------
 
-Palette : Lime, Sky, Rose, Sunset (dégradé), Success, Destructive, bordure beige. Thème clair et sombre.
+# Path of the SQLite database file.
+# Default: backend/data/smartdeck.db (created automatically on first run).
+# SMARTDECK_DB=data/smartdeck.db
 
-## Structure
+# Origins allowed by CORS, comma-separated. Must include the frontend URL.
+# Default: http://localhost:3000
+# SMARTDECK_CORS=http://localhost:3000
 
-```
-smartdeck-app/
-├── backend/
-│   ├── app/
-│   │   ├── main.py          # application FastAPI, CORS, routeurs sous /api
-│   │   ├── config.py        # variables d'environnement
-│   │   ├── db.py            # schéma SQLite et connexions
-│   │   ├── security.py      # PBKDF2-SHA256 et jetons de session
-│   │   ├── deps.py          # session, utilisateur courant
-│   │   ├── schemas.py       # validation des entrées (Pydantic)
-│   │   ├── services.py      # mise en forme des données, notifications
-│   │   ├── content.py       # générateur de contenu (simulation d'IA, FR/EN/AR)
-│   │   ├── templates_data.py# 8 modèles
-│   │   ├── exporter.py      # export PPTX (python-pptx) et PDF (LibreOffice)
-│   │   ├── seed.py          # compte de démonstration
-│   │   └── routes/          # auth, me, decks, catalog
-│   ├── tests/               # pytest (intégration de l'API)
-│   └── requirements.txt
-└── frontend/
-    ├── src/app/             # pages : /, /login, /signup, /dashboard, /create, /editor/[id],
-    │                        #         /templates, /history, /profile, /settings
-    ├── src/components/      # SlideView, PresentMode, Pricing, DeckCard, FxRoot (effets), ui
-    ├── src/lib/             # client API, authentification, thème, notifications, types
-    └── tailwind.config.ts   # couleurs pilotées par variables CSS (clair/sombre)
-```
+# Seed demo data on first start (1 = yes, 0 = no). Default: 1.
+# SMARTDECK_SEED_DEMO=1
 
-## Démarrage rapide
+# Path or command of LibreOffice, used to export presentations to PDF.
+# Default: soffice (must be on the PATH). Example on Windows:
+# SOFFICE_BIN=C:/Program Files/LibreOffice/program/soffice.exe
+# SOFFICE_BIN=soffice
 
-Prérequis : Python 3.10+, Node.js 18.18+ ; LibreOffice (`soffice`) seulement pour l'export PDF.
+# Note: the upload limit is fixed in code at 5 MB per file (MAX_UPLOAD_BYTES).
+#       Session lifetimes are also fixed in code: 30 days with "Remember me",
+#       24 hours without.
 
-### 1. Backend (port 8000)
 
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate          # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-```
+# -----------------------------------------------------------------------------
+# 2. Google sign-in (OpenID Connect)
+# -----------------------------------------------------------------------------
+# Without both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, Google sign-in runs
+# in demonstration mode.
+# Create the OAuth client in Google Cloud Console (APIs & Services > Credentials).
 
-La base `backend/data/smartdeck.db` est créée automatiquement. Un compte de démonstration est ajouté à la première exécution :
+# OAuth client ID, looks like: 1234567890-abc.apps.googleusercontent.com
+# GOOGLE_CLIENT_ID=<your-client-id>.apps.googleusercontent.com
 
-- e-mail : `demo@smartdeck.ai`
-- mot de passe : `password123`
+# OAuth client secret. Keep it private.
+# GOOGLE_CLIENT_SECRET=<your-google-client-secret>
 
-Documentation interactive de l'API : http://localhost:8000/docs
+# Callback URL registered in the Google console. Must match exactly.
+# Default: http://localhost:8000/api/auth/google/callback
+# GOOGLE_REDIRECT_URI=http://localhost:8000/api/auth/google/callback
 
-Tests :
+# Where the user is sent back after sign-in. Trailing slash is removed.
+# Default: http://localhost:3000
+# SMARTDECK_FRONTEND_URL=http://localhost:3000
 
-```bash
-cd backend
-pytest
-```
 
-### 2. Frontend (port 3000)
+# -----------------------------------------------------------------------------
+# 3. Local AI models (Ollama)
+# -----------------------------------------------------------------------------
+# Presentations are written by a local model. If Ollama is not reachable, the
+# built-in deterministic generator takes over, so the app keeps working.
 
-```bash
-cd frontend
-cp .env.example .env.local         # facultatif, la valeur par défaut convient
-npm install
-npm run dev                        # http://localhost:3000
-```
+# Turn the AI generation on (1) or off (0). Default: 1.
+# SMARTDECK_LLM=1
 
-Production : `npm run build` puis `npm start`.
+# Ollama server address. Default: http://localhost:11434
+# OLLAMA_URL=http://localhost:11434
 
-## Variables d'environnement (backend)
+# Model that writes the slides. Default: qwen3:8b
+# Pull it first with: ollama pull qwen3:8b
+# OLLAMA_MODEL=qwen3:8b
 
-| Variable | Défaut | Rôle |
-|---|---|---|
-| `SMARTDECK_DB` | `backend/data/smartdeck.db` | Chemin du fichier SQLite |
-| `SMARTDECK_CORS` | `http://localhost:3000` | Origines autorisées (séparées par des virgules) |
-| `SMARTDECK_SEED_DEMO` | `1` | `0` pour ne pas créer le compte de démonstration |
-| `SOFFICE_BIN` | `soffice` | Commande LibreOffice pour l'export PDF |
+# Vision model for images and charts. Default: qwen3-vl:8b
+# OLLAMA_VISION_MODEL=qwen3-vl:8b
 
-Variable frontend : `NEXT_PUBLIC_API_URL` (défaut `http://localhost:8000/api`).
+# Embedding model for semantic search (RAG). Default: bge-m3
+# OLLAMA_EMBED_MODEL=bge-m3
 
-## API (principales routes, préfixe `/api`)
+# Timeout in seconds. The first load of an 8B model on CPU can exceed 4 minutes.
+# Default: 600
+# OLLAMA_TIMEOUT=600
 
-| Méthode | Route | Description |
-|---|---|---|
-| POST | `/auth/signup`, `/auth/login`, `/auth/google`, `/auth/logout`, `/auth/forgot` | Authentification |
-| GET / PATCH | `/me` | Profil |
-| POST | `/me/password`, `/me/google/connect`, `/me/google/disconnect` | Sécurité et comptes liés |
-| GET / PATCH | `/me/settings` | Préférences |
-| GET / POST | `/me/notifications`, `/me/notifications/read-all` | Notifications |
-| GET | `/decks?q=&status=&lang=` | Liste et recherche des présentations |
-| POST | `/decks/generate` | Génération à partir de la configuration |
-| GET / PATCH / DELETE | `/decks/{id}` | Lecture, modification, suppression |
-| POST | `/decks/{id}/duplicate` | Duplication |
-| POST | `/decks/{id}/slides/{index}/regenerate` | Régénération d'une slide |
-| GET | `/decks/{id}/export/pptx` ou `/pdf` | Export |
-| GET | `/templates`, `/health` | Catalogue et supervision |
+# OCR language for PaddleOCR (for example en, fr, ar). Default: fr
+# SMARTDECK_OCR_LANG=fr
 
-Toutes les routes sauf `auth/*`, `health` et `templates` exigent l'en-tête `Authorization: Bearer <jeton>`. Chaque compte ne voit que ses propres présentations.
 
-## Limites de ce prototype
+# -----------------------------------------------------------------------------
+# 4. Stripe billing (Pro and Team plans)
+# -----------------------------------------------------------------------------
+# Use TEST mode keys while developing. Test keys start with "sk_test_".
+# Without STRIPE_SECRET_KEY, billing stays disabled.
 
-- **Google** : la connexion est simulée (sélecteur de compte). Une vraie intégration exige un client OAuth et la vérification de l'ID token côté serveur.
-- **Génération** : le contenu est produit par un générateur déterministe, pas par un modèle de langage. Il est isolé dans `backend/app/content.py` (fonction `generate_deck`), à remplacer par un appel LLM qui renvoie le même format de slides.
-- **Sources** : les fichiers importés sont enregistrés par nom ; leur contenu n'est pas analysé.
-- **Mot de passe oublié** : aucun e-mail n'est envoyé.
-- **Édition** : titres, sous-titres, puces, citations et notes sont modifiables. Les mises en page structurées (graphique, deux colonnes, étapes, chiffres) se régénèrent entièrement.
-- **Export PDF** : nécessite LibreOffice installé sur la machine.
-- **Jeton de session** : stocké dans le navigateur (localStorage si « Se souvenir de moi », sessionStorage sinon). En production, préférer un cookie `HttpOnly`.
-- **SQLite** : parfait en local et pour un petit déploiement mono-instance ; pour plusieurs instances, migrer vers PostgreSQL.
+# Secret API key from Stripe Dashboard > Developers > API keys.
+# STRIPE_SECRET_KEY=sk_test_<your-test-secret-key>
+
+# Signing secret of the webhook endpoint, starts with "whsec_".
+# With the Stripe CLI, it is shown when you run "stripe listen".
+# STRIPE_WEBHOOK_SECRET=whsec_<your-webhook-secret>
+
+# Price IDs from the Stripe product catalog, one per plan and billing period.
+# They start with "price_".
+# STRIPE_PRICE_PRO_MONTH=price_<pro-monthly>
+# STRIPE_PRICE_PRO_YEAR=price_<pro-yearly>
+# STRIPE_PRICE_TEAM_MONTH=price_<team-monthly>
+# STRIPE_PRICE_TEAM_YEAR=price_<team-yearly>
+
+
+# -----------------------------------------------------------------------------
+# 5. Frontend (frontend/.env.local, not this file)
+# -----------------------------------------------------------------------------
+# The Next.js app reads its own file, frontend/.env.local, with:
+#   NEXT_PUBLIC_API_URL=http://localhost:8000/api
+# Default: http://localhost:8000/api
