@@ -46,6 +46,9 @@ TEMPLATES = [
     {"id": "slate", "name": "Slate Report", "cat": "Business", "bg": "#F1F3F6", "solid": "F1F3F6",
      "fg": "#1F2933", "mu": "#616E7C", "ac": "#4A5568", "ac2": "#A0AEC0", "font": "inter", "deco": "grid",
      "desc": "Quiet grid and graphite palette for finance, metrics and quarterly reports."},
+    {"id": "brand", "name": "SmartDeck Brand", "cat": "Professional", "bg": "#FFFAFA", "solid": "FFFAFA",
+     "fg": "#151936", "mu": "#696778", "ac": "#F87978", "ac2": "#FFAB72", "font": "jakarta", "deco": "blobs",
+     "desc": "The SmartDeck look: peach and coral on a soft white base, with a touch of purple."},
 ]
 
 
